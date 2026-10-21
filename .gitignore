@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Dependencies (diinstal ulang dengan `npm install`)
+node_modules/
+
+# Log npm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment / kredensial lokal
+.env
+.env.*
+!.env.example
+
+# Cache tool lokal
+.cache/

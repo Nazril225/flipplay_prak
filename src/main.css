@@ -1,0 +1,10 @@
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
+  /* Tema aktif: Pantai */
+  --color-ink: #0b2a3a;
+  --color-primary: #0e7490;
+  --color-accent: #f4c97a;
+  --color-soft: #fdf6e7;
+  --color-mint: #7dd3c8;
+}
