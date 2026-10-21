@@ -1,4 +1,13 @@
-@theme {
+@import "tailwindcss";
+
+/* Sumber konten yang dipindai Tailwind untuk mendeteksi kelas utility.
+   src/ adalah root proyek web FlipPlay: index.html dan script.js dibuat di sini. */
+@source "./**/*.{html,js}";
+
+/* `static` dipakai agar seluruh token brand tetap terkompilasi ke output.css
+   walau class-nya belum dipakai (Tailwind v4 memangkas theme variable yang
+   belum terpakai). Nilai dan nama token tidak diubah. */
+@theme static {
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
 
   /* Tema aktif: Pantai */
