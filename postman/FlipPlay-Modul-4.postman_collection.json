@@ -1,0 +1,1075 @@
+{
+  "info": {
+    "_postman_id": "121C1BA4-DD95-4342-9733-6AABF6589B79",
+    "name": "FlipPlay Modul 4",
+    "description": "Koleksi pengujian REST API FlipPlay Modul 4 (Laravel 12 + SQLite). Jalankan folder secara berurutan: Media, Users, User Collection, lalu Negative Tests. Happy path membuat media sementara lalu menghapusnya kembali sehingga data development tidak berubah.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Media",
+      "description": "Happy path untuk endpoint media: daftar, detail, tambah, dan ubah media.",
+      "item": [
+        {
+          "name": "GET Daftar Media",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response berformat JSON', function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('data berupa array dan tidak kosong', function () {",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "    pm.expect(body.data).to.not.be.empty;",
+                  "});",
+                  "",
+                  "pm.test('setiap media memiliki field penting', function () {",
+                  "    body.data.forEach(function (item) {",
+                  "        pm.expect(item).to.have.property('id');",
+                  "        pm.expect(item).to.have.property('title');",
+                  "        pm.expect(item).to.have.property('type');",
+                  "        pm.expect(item.genres).to.be.an('array');",
+                  "        pm.expect(item).to.have.property('status');",
+                  "        pm.expect(item).to.have.property('release_year');",
+                  "        pm.expect(item).to.have.property('users_count');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('menyimpan mediaId dan collectionMediaId', function () {",
+                  "    pm.expect(body.data.length).to.be.at.least(1);",
+                  "",
+                  "    pm.collectionVariables.set('mediaId', body.data[0].id);",
+                  "    pm.environment.set('mediaId', body.data[0].id);",
+                  "",
+                  "    const candidate = body.data.find(function (item) {",
+                  "        return item.title === 'Jujutsu Kaisen';",
+                  "    }) || body.data.find(function (item) {",
+                  "        return item.users_count === 0;",
+                  "    });",
+                  "",
+                  "    pm.expect(candidate).to.not.be.undefined;",
+                  "    pm.collectionVariables.set('collectionMediaId', candidate.id);",
+                  "    pm.environment.set('collectionMediaId', candidate.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media"
+              ]
+            },
+            "description": "Mengambil seluruh media. Script menyimpan mediaId dan collectionMediaId untuk request berikutnya."
+          }
+        },
+        {
+          "name": "GET Detail Media",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expectedId = pm.environment.get('mediaId') || pm.collectionVariables.get('mediaId');",
+                  "",
+                  "pm.test('ID media sesuai variable mediaId', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(expectedId));",
+                  "});",
+                  "",
+                  "pm.test('detail media memiliki relasi users', function () {",
+                  "    pm.expect(body.data).to.have.property('users');",
+                  "    pm.expect(body.data.users).to.be.an('array');",
+                  "    pm.expect(body.data).to.have.property('users_count');",
+                  "    pm.expect(body.data.users_count).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('genres dibaca sebagai array', function () {",
+                  "    pm.expect(body.data.genres).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media/{{mediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "{{mediaId}}"
+              ]
+            },
+            "description": "Mengambil detail media berdasarkan mediaId hasil request daftar media."
+          }
+        },
+        {
+          "name": "POST Media Baru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('media baru memiliki ID dan data yang benar', function () {",
+                  "    pm.expect(body.data).to.have.property('id');",
+                  "    pm.expect(body.data.title).to.eql('Media Uji Postman');",
+                  "    pm.expect(body.data.type).to.eql('anime');",
+                  "    pm.expect(body.data.genres).to.eql(['Action', 'Adventure']);",
+                  "});",
+                  "",
+                  "pm.test('menyimpan createdMediaId', function () {",
+                  "    pm.collectionVariables.set('createdMediaId', body.data.id);",
+                  "    pm.environment.set('createdMediaId', body.data.id);",
+                  "    pm.expect(pm.environment.get('createdMediaId')).to.not.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media"
+              ]
+            },
+            "description": "Membuat media sementara. ID hasil POST disimpan ke createdMediaId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Media Uji Postman\",\n  \"type\": \"anime\",\n  \"genres\": [\n    \"Action\",\n    \"Adventure\"\n  ],\n  \"status\": \"Finished Airing\",\n  \"release_year\": 2024,\n  \"episodes\": 12,\n  \"studio\": \"Studio Postman\",\n  \"score\": 8.4,\n  \"synopsis\": \"Media sementara untuk pengujian Postman.\",\n  \"poster_url\": \"https://example.com/media-uji-postman.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH Media Baru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('field yang diubah tersimpan', function () {",
+                  "    pm.expect(body.data.status).to.eql('Currently Airing');",
+                  "    pm.expect(body.data.score).to.be.closeTo(8.7, 0.01);",
+                  "});",
+                  "",
+                  "pm.test('field lain tidak berubah (PATCH parsial)', function () {",
+                  "    pm.expect(body.data.title).to.eql('Media Uji Postman');",
+                  "    pm.expect(body.data.studio).to.eql('Studio Postman');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media/{{createdMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "{{createdMediaId}}"
+              ]
+            },
+            "description": "PATCH parsial: hanya status dan score yang diubah.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Currently Airing\",\n  \"score\": 8.7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "Happy path untuk endpoint user: daftar dan detail user.",
+      "item": [
+        {
+          "name": "GET Daftar User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('data user berupa array minimal 2 user', function () {",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "    pm.expect(body.data.length).to.be.at.least(2);",
+                  "});",
+                  "",
+                  "pm.test('setiap user memiliki field aman', function () {",
+                  "    body.data.forEach(function (user) {",
+                  "        pm.expect(user).to.have.property('id');",
+                  "        pm.expect(user).to.have.property('name');",
+                  "        pm.expect(user).to.have.property('media_collection_count');",
+                  "        pm.expect(user).to.not.have.property('password');",
+                  "        pm.expect(user).to.not.have.property('remember_token');",
+                  "        pm.expect(user).to.not.have.property('media_collection');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('menyimpan userId dan secondUserId', function () {",
+                  "    pm.collectionVariables.set('userId', body.data[0].id);",
+                  "    pm.environment.set('userId', body.data[0].id);",
+                  "    pm.collectionVariables.set('secondUserId', body.data[1].id);",
+                  "    pm.environment.set('secondUserId', body.data[1].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "description": "Mengambil daftar user. Script menyimpan userId dan secondUserId."
+          }
+        },
+        {
+          "name": "GET Detail User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expectedId = pm.environment.get('userId') || pm.collectionVariables.get('userId');",
+                  "",
+                  "pm.test('ID user sesuai variable userId', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(expectedId));",
+                  "});",
+                  "",
+                  "pm.test('media collection dimuat', function () {",
+                  "    pm.expect(body.data).to.have.property('media_collection');",
+                  "    pm.expect(body.data.media_collection).to.be.an('array');",
+                  "    pm.expect(body.data).to.have.property('media_collection_count');",
+                  "});",
+                  "",
+                  "pm.test('tidak menampilkan field sensitif', function () {",
+                  "    pm.expect(body.data).to.not.have.property('password');",
+                  "    pm.expect(body.data).to.not.have.property('remember_token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Mengambil detail user beserta koleksi media yang dimuat."
+          }
+        }
+      ]
+    },
+    {
+      "name": "User Collection",
+      "description": "Happy path koleksi: tambah media ke koleksi, hapus dari koleksi, lalu hapus media uji agar data development kembali seperti semula.",
+      "item": [
+        {
+          "name": "POST Tambah Media ke Koleksi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expectedId = pm.environment.get('createdMediaId') || pm.collectionVariables.get('createdMediaId');",
+                  "",
+                  "pm.test('media yang ditambahkan sesuai createdMediaId', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(expectedId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{secondUserId}}/collection/{{createdMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{secondUserId}}",
+                "collection",
+                "{{createdMediaId}}"
+              ]
+            },
+            "description": "Menambahkan media uji ke koleksi user kedua. Media uji dipakai agar pasangan user-media pasti belum ada."
+          }
+        },
+        {
+          "name": "DELETE Media dari Koleksi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('body respons kosong', function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{secondUserId}}/collection/{{createdMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{secondUserId}}",
+                "collection",
+                "{{createdMediaId}}"
+              ]
+            },
+            "description": "Menghapus media uji dari koleksi user kedua."
+          }
+        },
+        {
+          "name": "DELETE Media Uji (Cleanup)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('body respons kosong', function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media/{{createdMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "{{createdMediaId}}"
+              ]
+            },
+            "description": "Menghapus media yang dibuat pada request POST Media Baru agar database development bersih kembali."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Negative Tests",
+      "description": "Skenario gagal: validasi 422, data tidak ditemukan 404, dan duplikasi koleksi 409. Skenario duplikasi memakai pasangan user-media yang belum ada dan dibersihkan di akhir.",
+      "item": [
+        {
+          "name": "POST Media - Title Kosong (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Content', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('error validasi title tersedia', function () {",
+                  "    pm.expect(body).to.have.property('errors');",
+                  "    pm.expect(body.errors).to.have.property('title');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media"
+              ]
+            },
+            "description": "Title kosong harus ditolak dengan 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"type\": \"anime\",\n  \"genres\": [\n    \"Action\"\n  ],\n  \"status\": \"Finished Airing\",\n  \"release_year\": 2024\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST Media - Tanpa Field Wajib (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Content', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('error untuk semua field wajib', function () {",
+                  "    ['title', 'type', 'genres', 'status', 'release_year'].forEach(function (field) {",
+                  "        pm.expect(body.errors).to.have.property(field);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media"
+              ]
+            },
+            "description": "Body kosong harus menghasilkan 422 untuk title, type, genres, status, dan release_year.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST Media - Type Tidak Valid (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Content', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('error validasi type tersedia', function () {",
+                  "    pm.expect(body.errors).to.have.property('type');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media"
+              ]
+            },
+            "description": "Type di luar anime/manga/drama/light_novel harus ditolak dengan 422.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Media Type Salah\",\n  \"type\": \"movie\",\n  \"genres\": [\n    \"Action\"\n  ],\n  \"status\": \"Finished Airing\",\n  \"release_year\": 2024\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET Media - ID Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('pesan 404 konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Data tidak ditemukan.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "999999"
+              ]
+            },
+            "description": "ID media yang tidak ada harus menghasilkan 404."
+          }
+        },
+        {
+          "name": "GET User - ID Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('pesan 404 konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Data tidak ditemukan.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "999999"
+              ]
+            },
+            "description": "ID user yang tidak ada harus menghasilkan 404."
+          }
+        },
+        {
+          "name": "POST Koleksi - User Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('pesan 404 konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Data tidak ditemukan.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/999999/collection/{{collectionMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "999999",
+                "collection",
+                "{{collectionMediaId}}"
+              ]
+            },
+            "description": "User tidak ditemukan harus menghasilkan 404."
+          }
+        },
+        {
+          "name": "POST Koleksi - Media Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('pesan 404 konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Data tidak ditemukan.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/collection/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}",
+                "collection",
+                "999999"
+              ]
+            },
+            "description": "Media tidak ditemukan harus menghasilkan 404."
+          }
+        },
+        {
+          "name": "POST Koleksi - Pertama (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expectedId = pm.environment.get('collectionMediaId') || pm.collectionVariables.get('collectionMediaId');",
+                  "",
+                  "pm.test('koleksi berhasil ditambahkan', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(expectedId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/collection/{{collectionMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}",
+                "collection",
+                "{{collectionMediaId}}"
+              ]
+            },
+            "description": "Permintaan pertama untuk pasangan user-media yang belum ada harus berhasil dengan 201."
+          }
+        },
+        {
+          "name": "POST Koleksi - Duplikat (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('pesan duplikasi sesuai', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Media sudah ada dalam koleksi user.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/collection/{{collectionMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}",
+                "collection",
+                "{{collectionMediaId}}"
+              ]
+            },
+            "description": "Permintaan kedua untuk pasangan yang sama harus menghasilkan 409 dengan pesan duplikasi."
+          }
+        },
+        {
+          "name": "DELETE Koleksi Duplikat (Cleanup 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('body respons kosong', function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/collection/{{collectionMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}",
+                "collection",
+                "{{collectionMediaId}}"
+              ]
+            },
+            "description": "Membersihkan pasangan user-media yang dipakai pada skenario duplikasi."
+          }
+        },
+        {
+          "name": "DELETE Media - Bukan Koleksi (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('pesan media tidak ada di koleksi', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Media tidak ditemukan dalam koleksi user.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{secondUserId}}/collection/{{collectionMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{secondUserId}}",
+                "collection",
+                "{{collectionMediaId}}"
+              ]
+            },
+            "description": "Menghapus media yang tidak ada di koleksi user harus menghasilkan 404."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "mediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "collectionMediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdMediaId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

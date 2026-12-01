@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: e2eb2eaf-8a4e-475b-b0f2-74c3477d4bcb
+
+cloudResources:
+  collections:
+    ../postman/collections/FlipPlay Modul 4: e4cf1b83-b7be-41cb-a346-8f30d84ea3dc
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

@@ -1,0 +1,34 @@
+$kind: http-request
+description: Title kosong harus ditolak dengan 422.
+url: "{{baseUrl}}/api/media"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "",
+      "type": "anime",
+      "genres": [
+        "Action"
+      ],
+      "status": "Finished Airing",
+      "release_year": 2024
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 422 Unprocessable Content', function () {
+          pm.response.to.have.status(422);
+      });
+
+      const body = pm.response.json();
+
+      pm.test('error validasi title tersedia', function () {
+          pm.expect(body).to.have.property('errors');
+          pm.expect(body.errors).to.have.property('title');
+      });
+    language: text/javascript
+order: 1000

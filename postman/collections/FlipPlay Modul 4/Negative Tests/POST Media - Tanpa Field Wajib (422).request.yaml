@@ -1,0 +1,26 @@
+$kind: http-request
+description: Body kosong harus menghasilkan 422 untuk title, type, genres, status, dan release_year.
+url: "{{baseUrl}}/api/media"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 422 Unprocessable Content', function () {
+          pm.response.to.have.status(422);
+      });
+
+      const body = pm.response.json();
+
+      pm.test('error untuk semua field wajib', function () {
+          ['title', 'type', 'genres', 'status', 'release_year'].forEach(function (field) {
+              pm.expect(body.errors).to.have.property(field);
+          });
+      });
+    language: text/javascript
+order: 2000

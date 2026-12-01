@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600" role="img" aria-label="Poster tidak tersedia">
+  <title>Poster tidak tersedia</title>
+  <defs>
+    <linearGradient id="latar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b2a3a"/>
+      <stop offset="100%" stop-color="#155e75"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#latar)"/>
+  <circle cx="200" cy="230" r="120" fill="#ffffff" opacity="0.06"/>
+  <circle cx="200" cy="230" r="78" fill="none" stroke="#7dd3c8" stroke-opacity="0.55" stroke-width="4"/>
+  <path d="M180 196 L246 230 L180 264 Z" fill="#f4c97a"/>
+  <text x="200" y="392" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="26" font-weight="bold" fill="#ffffff">Poster tidak</text>
+  <text x="200" y="426" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="26" font-weight="bold" fill="#ffffff">tersedia</text>
+  <text x="200" y="466" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="14" fill="#ffffff" opacity="0.75">Ilustrasi cadangan lokal FlipPlay</text>
+  <text x="200" y="566" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="12" font-weight="bold" fill="#ffffff" opacity="0.85">BUKAN POSTER RESMI</text>
+</svg>

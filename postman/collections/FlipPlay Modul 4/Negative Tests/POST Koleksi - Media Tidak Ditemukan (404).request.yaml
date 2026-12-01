@@ -1,0 +1,18 @@
+$kind: http-request
+description: Media tidak ditemukan harus menghasilkan 404.
+url: "{{baseUrl}}/api/users/{{userId}}/collection/999999"
+method: POST
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 404 Not Found', function () {
+          pm.response.to.have.status(404);
+      });
+
+      pm.test('pesan 404 konsisten', function () {
+          pm.expect(pm.response.json().message).to.eql('Data tidak ditemukan.');
+      });
+    language: text/javascript
+order: 7000

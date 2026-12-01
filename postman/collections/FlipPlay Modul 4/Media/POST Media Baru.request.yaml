@@ -1,0 +1,48 @@
+$kind: http-request
+description: Membuat media sementara. ID hasil POST disimpan ke createdMediaId.
+url: "{{baseUrl}}/api/media"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Media Uji Postman",
+      "type": "anime",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "status": "Finished Airing",
+      "release_year": 2024,
+      "episodes": 12,
+      "studio": "Studio Postman",
+      "score": 8.4,
+      "synopsis": "Media sementara untuk pengujian Postman.",
+      "poster_url": "https://example.com/media-uji-postman.jpg"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', function () {
+          pm.response.to.have.status(201);
+      });
+
+      const body = pm.response.json();
+
+      pm.test('media baru memiliki ID dan data yang benar', function () {
+          pm.expect(body.data).to.have.property('id');
+          pm.expect(body.data.title).to.eql('Media Uji Postman');
+          pm.expect(body.data.type).to.eql('anime');
+          pm.expect(body.data.genres).to.eql(['Action', 'Adventure']);
+      });
+
+      pm.test('menyimpan createdMediaId', function () {
+          pm.collectionVariables.set('createdMediaId', body.data.id);
+          pm.environment.set('createdMediaId', body.data.id);
+          pm.expect(pm.environment.get('createdMediaId')).to.not.be.undefined;
+      });
+    language: text/javascript
+order: 3000

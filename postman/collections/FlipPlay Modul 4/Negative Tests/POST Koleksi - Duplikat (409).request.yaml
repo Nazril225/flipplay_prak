@@ -1,0 +1,18 @@
+$kind: http-request
+description: Permintaan kedua untuk pasangan yang sama harus menghasilkan 409 dengan pesan duplikasi.
+url: "{{baseUrl}}/api/users/{{userId}}/collection/{{collectionMediaId}}"
+method: POST
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 409 Conflict', function () {
+          pm.response.to.have.status(409);
+      });
+
+      pm.test('pesan duplikasi sesuai', function () {
+          pm.expect(pm.response.json().message).to.eql('Media sudah ada dalam koleksi user.');
+      });
+    language: text/javascript
+order: 9000

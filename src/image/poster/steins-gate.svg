@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600" role="img" aria-label="Ilustrasi lokal untuk Steins;Gate">
+  <title>Ilustrasi lokal — Steins;Gate</title>
+  <defs>
+    <linearGradient id="latar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="geser" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="600" fill="url(#latar)"/>
+  <circle cx="330" cy="86" r="120" fill="#ffffff" opacity="0.10"/>
+  <circle cx="330" cy="86" r="74" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="3"/>
+  <circle cx="66" cy="176" r="46" fill="#ffffff" opacity="0.08"/>
+  <path d="M0 452 L400 372 L400 600 L0 600 Z" fill="#ffffff" opacity="0.06"/>
+  <rect x="150" y="196" width="100" height="100" rx="24" fill="#000000" opacity="0.18"/>
+  <path d="M190 222 L246 246 L190 270 Z" fill="#ffffff" opacity="0.85"/>
+
+  <rect x="24" y="440" width="352" height="1" fill="#ffffff" opacity="0.28"/>
+  <text x="200" y="470" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="15" font-weight="bold" fill="#ffffff" opacity="0.92">Sci-Fi • Thriller</text>
+  <text x="200" y="494" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="13" fill="#ffffff" opacity="0.78">2011 • Selesai tayang</text>
+  
+
+  <text x="200" y="566" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="12" font-weight="bold" fill="#ffffff" opacity="0.9">ILUSTRASI LOKAL · BUKAN POSTER RESMI</text>
+  <text x="200" y="584" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="10" fill="#ffffff" opacity="0.7">FlipPlay • The Vibe Grid</text>
+
+  <text x="200" y="308" text-anchor="middle" font-family="Verdana, Geneva, sans-serif" font-size="44" font-weight="bold" fill="#ffffff">Steins;Gate</text>
+
+  <rect width="400" height="600" fill="url(#geser)"/>
+</svg>

@@ -1,0 +1,21 @@
+$kind: http-request
+description: Menambahkan media uji ke koleksi user kedua. Media uji dipakai agar pasangan user-media pasti belum ada.
+url: "{{baseUrl}}/api/users/{{secondUserId}}/collection/{{createdMediaId}}"
+method: POST
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', function () {
+          pm.response.to.have.status(201);
+      });
+
+      const body = pm.response.json();
+      const expectedId = pm.environment.get('createdMediaId') || pm.collectionVariables.get('createdMediaId');
+
+      pm.test('media yang ditambahkan sesuai createdMediaId', function () {
+          pm.expect(String(body.data.id)).to.eql(String(expectedId));
+      });
+    language: text/javascript
+order: 1000

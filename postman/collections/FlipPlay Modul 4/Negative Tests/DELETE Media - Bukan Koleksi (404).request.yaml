@@ -1,0 +1,18 @@
+$kind: http-request
+description: Menghapus media yang tidak ada di koleksi user harus menghasilkan 404.
+url: "{{baseUrl}}/api/users/{{secondUserId}}/collection/{{collectionMediaId}}"
+method: DELETE
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 404 Not Found', function () {
+          pm.response.to.have.status(404);
+      });
+
+      pm.test('pesan media tidak ada di koleksi', function () {
+          pm.expect(pm.response.json().message).to.eql('Media tidak ditemukan dalam koleksi user.');
+      });
+    language: text/javascript
+order: 11000

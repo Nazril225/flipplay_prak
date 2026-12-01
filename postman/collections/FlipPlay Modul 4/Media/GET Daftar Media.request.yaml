@@ -1,0 +1,54 @@
+$kind: http-request
+description: Mengambil seluruh media. Script menyimpan mediaId dan collectionMediaId untuk request berikutnya.
+url: "{{baseUrl}}/api/media"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Response berformat JSON', function () {
+          pm.response.to.be.json;
+      });
+
+      const body = pm.response.json();
+
+      pm.test('data berupa array dan tidak kosong', function () {
+          pm.expect(body.data).to.be.an('array');
+          pm.expect(body.data).to.not.be.empty;
+      });
+
+      pm.test('setiap media memiliki field penting', function () {
+          body.data.forEach(function (item) {
+              pm.expect(item).to.have.property('id');
+              pm.expect(item).to.have.property('title');
+              pm.expect(item).to.have.property('type');
+              pm.expect(item.genres).to.be.an('array');
+              pm.expect(item).to.have.property('status');
+              pm.expect(item).to.have.property('release_year');
+              pm.expect(item).to.have.property('users_count');
+          });
+      });
+
+      pm.test('menyimpan mediaId dan collectionMediaId', function () {
+          pm.expect(body.data.length).to.be.at.least(1);
+
+          pm.collectionVariables.set('mediaId', body.data[0].id);
+          pm.environment.set('mediaId', body.data[0].id);
+
+          const candidate = body.data.find(function (item) {
+              return item.title === 'Jujutsu Kaisen';
+          }) || body.data.find(function (item) {
+              return item.users_count === 0;
+          });
+
+          pm.expect(candidate).to.not.be.undefined;
+          pm.collectionVariables.set('collectionMediaId', candidate.id);
+          pm.environment.set('collectionMediaId', candidate.id);
+      });
+    language: text/javascript
+order: 1000

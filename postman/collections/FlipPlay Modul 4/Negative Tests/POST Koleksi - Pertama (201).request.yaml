@@ -1,0 +1,21 @@
+$kind: http-request
+description: Permintaan pertama untuk pasangan user-media yang belum ada harus berhasil dengan 201.
+url: "{{baseUrl}}/api/users/{{userId}}/collection/{{collectionMediaId}}"
+method: POST
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201 Created', function () {
+          pm.response.to.have.status(201);
+      });
+
+      const body = pm.response.json();
+      const expectedId = pm.environment.get('collectionMediaId') || pm.collectionVariables.get('collectionMediaId');
+
+      pm.test('koleksi berhasil ditambahkan', function () {
+          pm.expect(String(body.data.id)).to.eql(String(expectedId));
+      });
+    language: text/javascript
+order: 8000
