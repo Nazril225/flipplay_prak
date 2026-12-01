@@ -1,0 +1,3 @@
+$kind: collection
+description: "Skenario gagal: validasi 422, data tidak ditemukan 404, dan duplikasi koleksi 409. Skenario duplikasi memakai pasangan user-media yang belum ada dan dibersihkan di akhir."
+order: 4000

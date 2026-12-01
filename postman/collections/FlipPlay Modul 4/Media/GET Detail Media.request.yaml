@@ -1,0 +1,32 @@
+$kind: http-request
+description: Mengambil detail media berdasarkan mediaId hasil request daftar media.
+url: "{{baseUrl}}/api/media/{{mediaId}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      const body = pm.response.json();
+      const expectedId = pm.environment.get('mediaId') || pm.collectionVariables.get('mediaId');
+
+      pm.test('ID media sesuai variable mediaId', function () {
+          pm.expect(String(body.data.id)).to.eql(String(expectedId));
+      });
+
+      pm.test('detail media memiliki relasi users', function () {
+          pm.expect(body.data).to.have.property('users');
+          pm.expect(body.data.users).to.be.an('array');
+          pm.expect(body.data).to.have.property('users_count');
+          pm.expect(body.data.users_count).to.be.a('number');
+      });
+
+      pm.test('genres dibaca sebagai array', function () {
+          pm.expect(body.data.genres).to.be.an('array');
+      });
+    language: text/javascript
+order: 2000

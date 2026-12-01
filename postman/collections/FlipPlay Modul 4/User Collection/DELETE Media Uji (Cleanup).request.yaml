@@ -1,0 +1,18 @@
+$kind: http-request
+description: Menghapus media yang dibuat pada request POST Media Baru agar database development bersih kembali.
+url: "{{baseUrl}}/api/media/{{createdMediaId}}"
+method: DELETE
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 204 No Content', function () {
+          pm.response.to.have.status(204);
+      });
+
+      pm.test('body respons kosong', function () {
+          pm.expect(pm.response.text()).to.eql('');
+      });
+    language: text/javascript
+order: 3000

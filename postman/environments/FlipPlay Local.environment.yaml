@@ -1,0 +1,14 @@
+name: FlipPlay Local
+values:
+  - key: baseUrl
+    value: 'http://127.0.0.1:8000'
+  - key: mediaId
+    value: ''
+  - key: userId
+    value: ''
+  - key: secondUserId
+    value: ''
+  - key: collectionMediaId
+    value: ''
+  - key: createdMediaId
+    value: ''

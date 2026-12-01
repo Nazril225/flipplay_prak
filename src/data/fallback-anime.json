@@ -1,0 +1,492 @@
+{
+  "meta": {
+    "source": "fallback-lokal",
+    "description": "Katalog contoh lokal FlipPlay yang dipakai saat Jikan API tidak dapat dijangkau.",
+    "note": "Data contoh lokal untuk demo FlipPlay. Bukan hasil live dari Jikan API: skor, jumlah episode, dan status tayang dibulatkan untuk keperluan demonstrasi pencarian serta filter aura.",
+    "generated_at": "2026-10-22",
+    "poster_credit": "Poster adalah ilustrasi SVG orisinal proyek FlipPlay, bukan poster resmi."
+  },
+  "pagination": {
+    "last_visible_page": 1,
+    "has_next_page": false,
+    "items": {
+      "count": 12,
+      "total": 12,
+      "per_page": 25
+    }
+  },
+  "data": [
+    {
+      "mal_id": 90001,
+      "title": "One Piece",
+      "title_english": "One Piece",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/one-piece.svg",
+          "large_image_url": "image/poster/one-piece.svg",
+          "small_image_url": "image/poster/one-piece.svg"
+        }
+      },
+      "type": "TV",
+      "year": 1999,
+      "status": "Currently Airing",
+      "score": 8.7,
+      "episodes": null,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Action"
+        },
+        {
+          "mal_id": 2,
+          "name": "Adventure"
+        },
+        {
+          "mal_id": 3,
+          "name": "Fantasy"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Big Journey"
+        }
+      ],
+      "synopsis": "Monkey D. Luffy berlayar dengan krunya untuk mencari harta besar yang disebut One Piece.",
+      "url": null
+    },
+    {
+      "mal_id": 90002,
+      "title": "Frieren: Beyond Journey’s End",
+      "title_english": "Frieren",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/frieren.svg",
+          "large_image_url": "image/poster/frieren.svg",
+          "small_image_url": "image/poster/frieren.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2023,
+      "status": "Finished Airing",
+      "score": 9,
+      "episodes": 28,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Action"
+        },
+        {
+          "mal_id": 2,
+          "name": "Adventure"
+        },
+        {
+          "mal_id": 3,
+          "name": "Drama"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Fantasy"
+        },
+        {
+          "mal_id": 2,
+          "name": "Iyashikei"
+        }
+      ],
+      "synopsis": "Elf yang sudah mengalahkan raja demon menelusuri perjalanan manusia yang ia nikmati.",
+      "url": null
+    },
+    {
+      "mal_id": 90003,
+      "title": "Jujutsu Kaisen",
+      "title_english": "Jujutsu Kaisen",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/jujutsu-kaisen.svg",
+          "large_image_url": "image/poster/jujutsu-kaisen.svg",
+          "small_image_url": "image/poster/jujutsu-kaisen.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2020,
+      "status": "Finished Airing",
+      "score": 8.6,
+      "episodes": 24,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Action"
+        },
+        {
+          "mal_id": 2,
+          "name": "Fantasy"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "School"
+        },
+        {
+          "mal_id": 2,
+          "name": "Super Power"
+        }
+      ],
+      "synopsis": "Yuji Itadori menjadi wadah kutukan dan masuk dunia jurus kutukan bersama gurunya.",
+      "url": null
+    },
+    {
+      "mal_id": 90004,
+      "title": "Kimi no Iru Machi",
+      "title_english": "A Town Where You Live",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/kimi-no-iru-machi.svg",
+          "large_image_url": "image/poster/kimi-no-iru-machi.svg",
+          "small_image_url": "image/poster/kimi-no-iru-machi.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2013,
+      "status": "Finished Airing",
+      "score": 8.4,
+      "episodes": 26,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Drama"
+        },
+        {
+          "mal_id": 2,
+          "name": "Romance"
+        },
+        {
+          "mal_id": 3,
+          "name": "Slice of Life"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Tragedy"
+        },
+        {
+          "mal_id": 2,
+          "name": "Iyashikei"
+        }
+      ],
+      "synopsis": "Yuzuki pindah ke kota kecil tempat dua remaja menemukan kehidupan baru.",
+      "url": null
+    },
+    {
+      "mal_id": 90005,
+      "title": "Hikaru no Go",
+      "title_english": "Hikaru no Go",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/hikaru-no-go.svg",
+          "large_image_url": "image/poster/hikaru-no-go.svg",
+          "small_image_url": "image/poster/hikaru-no-go.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2002,
+      "status": "Finished Airing",
+      "score": 7.9,
+      "episodes": 12,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Drama"
+        },
+        {
+          "mal_id": 2,
+          "name": "Slice of Life"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Psychological"
+        },
+        {
+          "mal_id": 2,
+          "name": "School"
+        }
+      ],
+      "synopsis": "Hikaru menemukan papan Go di kelas dan tanpa sengaja memanggil hantu yang ingin bermain.",
+      "url": null
+    },
+    {
+      "mal_id": 90006,
+      "title": "Kuroko no Basket",
+      "title_english": "Kuroko’s Basketball",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/kuroko-no-basket.svg",
+          "large_image_url": "image/poster/kuroko-no-basket.svg",
+          "small_image_url": "image/poster/kuroko-no-basket.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2012,
+      "status": "Currently Airing",
+      "score": 8.2,
+      "episodes": 10,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Sports"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Team Sports"
+        }
+      ],
+      "synopsis": "Kuroko yang nyaris tak terlihat konsisten bermain basket untuk memancing tim lawan yang ingin menang.",
+      "url": null
+    },
+    {
+      "mal_id": 90007,
+      "title": "Hunter x Hunter",
+      "title_english": "Hunter x Hunter",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/hunter-x-hunter.svg",
+          "large_image_url": "image/poster/hunter-x-hunter.svg",
+          "small_image_url": "image/poster/hunter-x-hunter.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2011,
+      "status": "Finished Airing",
+      "score": 9.1,
+      "episodes": 148,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Action"
+        },
+        {
+          "mal_id": 2,
+          "name": "Adventure"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Dangerous"
+        },
+        {
+          "mal_id": 2,
+          "name": "Game"
+        }
+      ],
+      "synopsis": "Gon mencari ayahnya dan bercita-cita menjadi Hunter termulia sepanjang perjalanan panjang.",
+      "url": null
+    },
+    {
+      "mal_id": 90008,
+      "title": "Clannad",
+      "title_english": "Clannad",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/clannad.svg",
+          "large_image_url": "image/poster/clannad.svg",
+          "small_image_url": "image/poster/clannad.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2007,
+      "status": "Finished Airing",
+      "score": 8.3,
+      "episodes": 26,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Drama"
+        },
+        {
+          "mal_id": 2,
+          "name": "Romance"
+        },
+        {
+          "mal_id": 3,
+          "name": "Supernatural"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "School"
+        },
+        {
+          "mal_id": 2,
+          "name": "Visual Arts"
+        }
+      ],
+      "synopsis": "Kehidupan sekolah SMA Kotobuki berubah karena seorang gadis misterius yang menghilang.",
+      "url": null
+    },
+    {
+      "mal_id": 90009,
+      "title": "Steins;Gate",
+      "title_english": "Steins;Gate",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/steins-gate.svg",
+          "large_image_url": "image/poster/steins-gate.svg",
+          "small_image_url": "image/poster/steins-gate.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2011,
+      "status": "Finished Airing",
+      "score": 9,
+      "episodes": 24,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Sci-Fi"
+        },
+        {
+          "mal_id": 2,
+          "name": "Thriller"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Psychological"
+        },
+        {
+          "mal_id": 2,
+          "name": "Time Travel"
+        }
+      ],
+      "synopsis": "Sekelompok teman menemukan cara mengirim pesan ke masa lalu dan tanpa sengaja mengubah sejarah.",
+      "url": null
+    },
+    {
+      "mal_id": 90010,
+      "title": "Fullmetal Alchemist: Brotherhood",
+      "title_english": "Fullmetal Alchemist: Brotherhood",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/fullmetal-alchemist.svg",
+          "large_image_url": "image/poster/fullmetal-alchemist.svg",
+          "small_image_url": "image/poster/fullmetal-alchemist.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2009,
+      "status": "Finished Airing",
+      "score": 9.2,
+      "episodes": 64,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Action"
+        },
+        {
+          "mal_id": 2,
+          "name": "Adventure"
+        },
+        {
+          "mal_id": 3,
+          "name": "Fantasy"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Military"
+        }
+      ],
+      "synopsis": "Dua kakak berakira mencari Batu Filsuf untuk kembali menjadi manusia utuh.",
+      "url": null
+    },
+    {
+      "mal_id": 90011,
+      "title": "Mushishi",
+      "title_english": "Mushishi",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/mushishi.svg",
+          "large_image_url": "image/poster/mushishi.svg",
+          "small_image_url": "image/poster/mushishi.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2005,
+      "status": "Finished Airing",
+      "score": 8.6,
+      "episodes": 26,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Drama"
+        },
+        {
+          "mal_id": 2,
+          "name": "Slice of Life"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "Psychological"
+        },
+        {
+          "mal_id": 2,
+          "name": "Iyashikei"
+        }
+      ],
+      "synopsis": "Ginko, yang kehilangan pengecapan, bekerja sebagai seorang mushi yang menyingkirkan makhluk aneh.",
+      "url": null
+    },
+    {
+      "mal_id": 90012,
+      "title": "Toradora!",
+      "title_english": "Toradora!",
+      "images": {
+        "jpg": {
+          "image_url": "image/poster/toradora.svg",
+          "large_image_url": "image/poster/toradora.svg",
+          "small_image_url": "image/poster/toradora.svg"
+        }
+      },
+      "type": "TV",
+      "year": 2008,
+      "status": "Finished Airing",
+      "score": 8.2,
+      "episodes": 25,
+      "genres": [
+        {
+          "mal_id": 1,
+          "name": "Comedy"
+        },
+        {
+          "mal_id": 2,
+          "name": "Romance"
+        },
+        {
+          "mal_id": 3,
+          "name": "Slice of Life"
+        }
+      ],
+      "themes": [
+        {
+          "mal_id": 1,
+          "name": "School"
+        }
+      ],
+      "synopsis": "Taiga yang canggung dan Ryuuji yang hangat memproses hubungan yang berlawanan arah.",
+      "url": null
+    }
+  ]
+}

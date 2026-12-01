@@ -1,0 +1,32 @@
+$kind: http-request
+description: Mengambil detail user beserta koleksi media yang dimuat.
+url: "{{baseUrl}}/api/users/{{userId}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      const body = pm.response.json();
+      const expectedId = pm.environment.get('userId') || pm.collectionVariables.get('userId');
+
+      pm.test('ID user sesuai variable userId', function () {
+          pm.expect(String(body.data.id)).to.eql(String(expectedId));
+      });
+
+      pm.test('media collection dimuat', function () {
+          pm.expect(body.data).to.have.property('media_collection');
+          pm.expect(body.data.media_collection).to.be.an('array');
+          pm.expect(body.data).to.have.property('media_collection_count');
+      });
+
+      pm.test('tidak menampilkan field sensitif', function () {
+          pm.expect(body.data).to.not.have.property('password');
+          pm.expect(body.data).to.not.have.property('remember_token');
+      });
+    language: text/javascript
+order: 2000

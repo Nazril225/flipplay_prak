@@ -1,0 +1,8 @@
+$kind: collection
+description: "Koleksi pengujian REST API FlipPlay Modul 4 (Laravel 12 + SQLite). Jalankan folder secara berurutan: Media, Users, User Collection, lalu Negative Tests. Happy path membuat media sementara lalu menghapusnya kembali sehingga data development tidak berubah."
+variables:
+  mediaId: ""
+  userId: ""
+  secondUserId: ""
+  collectionMediaId: ""
+  createdMediaId: ""

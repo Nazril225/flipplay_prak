@@ -1,0 +1,34 @@
+$kind: http-request
+description: "PATCH parsial: hanya status dan score yang diubah."
+url: "{{baseUrl}}/api/media/{{createdMediaId}}"
+method: PATCH
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "status": "Currently Airing",
+      "score": 9.0
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      const body = pm.response.json();
+
+      pm.test('field yang diubah tersimpan', function () {
+          pm.expect(body.data.status).to.eql('Currently Airing');
+          pm.expect(body.data.score).to.be.closeTo(8.7, 0.01);
+      });
+
+      pm.test('field lain tidak berubah (PATCH parsial)', function () {
+          pm.expect(body.data.title).to.eql('Media Uji Postman');
+          pm.expect(body.data.studio).to.eql('Studio Postman');
+      });
+    language: text/javascript
+order: 4000

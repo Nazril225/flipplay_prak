@@ -1,0 +1,18 @@
+$kind: http-request
+description: ID user yang tidak ada harus menghasilkan 404.
+url: "{{baseUrl}}/api/users/999999"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 404 Not Found', function () {
+          pm.response.to.have.status(404);
+      });
+
+      pm.test('pesan 404 konsisten', function () {
+          pm.expect(pm.response.json().message).to.eql('Data tidak ditemukan.');
+      });
+    language: text/javascript
+order: 5000

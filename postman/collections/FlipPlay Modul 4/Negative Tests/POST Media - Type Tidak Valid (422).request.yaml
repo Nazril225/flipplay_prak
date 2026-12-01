@@ -1,0 +1,33 @@
+$kind: http-request
+description: Type di luar anime/manga/drama/light_novel harus ditolak dengan 422.
+url: "{{baseUrl}}/api/media"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Media Type Salah",
+      "type": "movie",
+      "genres": [
+        "Action"
+      ],
+      "status": "Finished Airing",
+      "release_year": 2024
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 422 Unprocessable Content', function () {
+          pm.response.to.have.status(422);
+      });
+
+      const body = pm.response.json();
+
+      pm.test('error validasi type tersedia', function () {
+          pm.expect(body.errors).to.have.property('type');
+      });
+    language: text/javascript
+order: 3000

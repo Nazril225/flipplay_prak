@@ -17,3 +17,21 @@
   --color-soft: #fdf6e7;
   --color-mint: #7dd3c8;
 }
+
+/* Field formulir yang gagal divalidasi ditandai lewat atribut aria-invalid.
+   Aturan ini memakai :not(:focus) supaya gaya fokus tetap terlihat saat
+   pengguna sedang memperbaiki isiannya. */
+input[aria-invalid="true"]:not(:focus),
+textarea[aria-invalid="true"]:not(:focus) {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+/* Kolom pencarian memakai type="search" supaya peramban memberi tombol
+   hapus bawaan. Tombol itu disembunyikan karena FlipPlay sudah punya
+   tombol reset sendiri (#search-reset), supaya tidak ada dua tombol X. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
