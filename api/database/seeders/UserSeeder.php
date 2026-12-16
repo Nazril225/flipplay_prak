@@ -20,6 +20,7 @@ class UserSeeder extends Seeder
                 'name' => 'Pengguna Demo',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
+                'role' => User::ROLE_USER,
             ]
         );
 
@@ -29,6 +30,17 @@ class UserSeeder extends Seeder
                 'name' => 'Pengguna Kedua',
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
+                'role' => User::ROLE_USER,
+            ]
+        );
+
+        $creator = User::updateOrCreate(
+            ['email' => 'creator@flipplay.test'],
+            [
+                'name' => 'Creator Demo',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+                'role' => User::ROLE_CREATOR,
             ]
         );
 
@@ -45,5 +57,12 @@ class UserSeeder extends Seeder
         if ($sharedMedia !== null) {
             $second->mediaCollection()->syncWithoutDetaching([$sharedMedia->id]);
         }
+
+        $creatorMedia = Media::whereIn('title', [
+            'Senja di Jakarta',
+            'Mushoku Tensei',
+        ])->pluck('id');
+
+        Media::whereIn('id', $creatorMedia)->update(['user_id' => $creator->id]);
     }
 }
