@@ -20,6 +20,12 @@
 
     <link rel="icon" href="image/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="output.css" />
+    <script src="config.js" defer></script>
+    <script src="api-client.js" defer></script>
+    <script src="session.js" defer></script>
+    <script src="account-ui.js" defer></script>
+    <script src="collection.js" defer></script>
+    <script src="creator.js" defer></script>
     <script src="script.js" defer></script>
   </head>
 
@@ -34,11 +40,11 @@
 
     <!-- ============================ HEADER ============================ -->
     <header class="sticky top-0 z-30 border-b border-ink/10 bg-soft/90 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6">
         <!-- Wordmark -->
         <a
           href="#top"
-          class="font-display flex items-center gap-2 text-xl font-extrabold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:text-2xl"
+          class="font-display flex shrink-0 items-center gap-2 text-xl font-extrabold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:text-2xl"
         >
           <span
             aria-hidden="true"
@@ -52,28 +58,75 @@
         </a>
 
         <!-- Navigasi desktop -->
-        <nav class="hidden items-center gap-7 md:flex" aria-label="Navigasi utama">
+        <nav class="hidden items-center gap-4 md:flex lg:gap-6" aria-label="Navigasi utama">
           <a
             href="#top"
-            class="text-sm font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            class="text-xs font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:text-sm"
             >Beranda</a
           >
           <a
             href="#discover"
-            class="text-sm font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            class="text-xs font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:text-sm"
             >Discover</a
           >
           <a
+            href="#collection"
+            class="text-xs font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:text-sm"
+            >Koleksi</a
+          >
+          <a
+            href="#creator-studio"
+            class="text-xs font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:text-sm"
+            >Creator</a
+          >
+          <a
             href="#about"
-            class="text-sm font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            class="text-xs font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:text-sm"
             >Tentang</a
           >
           <a
             href="#contact"
-            class="text-sm font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            class="text-xs font-semibold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:text-sm"
             >Kontak</a
           >
         </nav>
+
+        <!-- Kontrol akun desktop -->
+        <div id="account-desktop" class="hidden items-center gap-2 md:flex">
+          <div id="account-desktop-guest" class="hidden flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-auth-open="login"
+              class="rounded-xl border border-ink/20 bg-white px-3 py-2 text-xs font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:text-sm"
+            >
+              Masuk
+            </button>
+            <button
+              type="button"
+              data-auth-open="register"
+              class="rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:text-sm"
+            >
+              Daftar
+            </button>
+          </div>
+          <div id="account-desktop-user" class="hidden min-w-0 items-center gap-2">
+            <span
+              id="account-desktop-name"
+              class="max-w-24 truncate text-xs font-bold text-ink lg:max-w-40 lg:text-sm"
+            ></span>
+            <span
+              id="account-desktop-role"
+              class="rounded-full bg-mint/40 px-2.5 py-1 text-xs font-bold text-ink"
+            ></span>
+            <button
+              id="account-desktop-logout"
+              type="button"
+              class="rounded-xl border border-ink/20 bg-white px-3 py-2 text-xs font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 lg:text-sm"
+            >
+              Keluar
+            </button>
+          </div>
+        </div>
 
         <!-- Tombol menu mobile -->
         <button
@@ -82,7 +135,7 @@
           aria-expanded="false"
           aria-controls="mobile-menu"
           aria-label="Buka menu navigasi"
-          class="grid h-10 w-10 place-items-center rounded-xl border border-ink/15 bg-white text-ink transition-colors hover:bg-mint/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:hidden"
+          class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-ink/15 bg-white text-ink transition-colors hover:bg-mint/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:hidden"
         >
           <svg
             viewBox="0 0 24 24"
@@ -116,6 +169,16 @@
             >Discover</a
           >
           <a
+            href="#collection"
+            class="rounded-lg px-3 py-2 text-sm font-semibold text-ink/80 hover:bg-mint/20 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >Koleksi Saya</a
+          >
+          <a
+            href="#creator-studio"
+            class="rounded-lg px-3 py-2 text-sm font-semibold text-ink/80 hover:bg-mint/20 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >Creator Studio</a
+          >
+          <a
             href="#about"
             class="rounded-lg px-3 py-2 text-sm font-semibold text-ink/80 hover:bg-mint/20 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >Tentang</a
@@ -125,9 +188,52 @@
             class="rounded-lg px-3 py-2 text-sm font-semibold text-ink/80 hover:bg-mint/20 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >Kontak</a
           >
+
+          <!-- Kontrol akun mobile -->
+          <div id="account-mobile" class="mt-2 border-t border-ink/10 pt-3">
+            <div id="account-mobile-guest" class="hidden flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-auth-open="login"
+                class="flex-1 rounded-xl border border-ink/20 bg-white px-3 py-2 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Masuk
+              </button>
+              <button
+                type="button"
+                data-auth-open="register"
+                class="flex-1 rounded-xl bg-primary px-3 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Daftar
+              </button>
+            </div>
+            <div id="account-mobile-user" class="hidden flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p id="account-mobile-name" class="truncate text-sm font-bold text-ink"></p>
+                <p id="account-mobile-role" class="text-xs font-semibold text-primary"></p>
+              </div>
+              <button
+                id="account-mobile-logout"
+                type="button"
+                class="rounded-xl border border-ink/20 bg-white px-3 py-2 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+              >
+                Keluar
+              </button>
+            </div>
+          </div>
         </div>
       </nav>
     </header>
+
+    <!-- Pesan status sesi (login/logout/kedaluwarsa) -->
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <p
+        id="account-notice"
+        role="status"
+        aria-live="polite"
+        class="mt-4 hidden rounded-2xl border px-4 py-3 text-sm font-semibold"
+      ></p>
+    </div>
 
     <main id="main">
       <!-- ============================ HERO ============================ -->
@@ -436,6 +542,464 @@
         </div>
       </section>
 
+      <!-- ======================== KOLEKSI SAYA ======================== -->
+      <section id="collection" class="scroll-mt-24 pt-14" aria-labelledby="collection-heading">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+          <div class="rounded-3xl border border-ink/10 bg-white/80 p-6 shadow-sm sm:p-8">
+            <p class="font-display text-xs font-bold tracking-widest text-primary uppercase">
+              Akun
+            </p>
+            <h2
+              id="collection-heading"
+              class="font-display mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
+            >
+              Koleksi Saya
+            </h2>
+            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink/70">
+              Simpan media yang ingin kamu tonton atau baca nanti. Koleksi hanya dapat diubah
+              oleh pemilik akun yang sedang masuk.
+            </p>
+
+            <div
+              id="collection-guest"
+              class="mt-6 hidden rounded-2xl border border-dashed border-ink/20 bg-soft p-5 sm:p-6"
+            >
+              <p class="font-display text-base font-bold text-ink">
+                Masuk untuk melihat koleksimu
+              </p>
+              <p class="mt-1 max-w-2xl text-sm leading-relaxed text-ink/70">
+                Setelah masuk, kamu bisa menambahkan media dari dialog detail atau menghapusnya
+                kembali dari daftar ini.
+              </p>
+              <div class="mt-4 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  data-auth-open="login"
+                  class="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Masuk untuk melihat koleksi
+                </button>
+                <button
+                  type="button"
+                  data-auth-open="register"
+                  class="rounded-xl border border-ink/20 bg-white px-4 py-2.5 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Daftar akun
+                </button>
+              </div>
+            </div>
+
+            <div id="collection-panel" class="mt-6 hidden">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <p id="collection-summary" class="text-sm font-semibold text-ink/75"></p>
+                <button
+                  id="collection-retry"
+                  type="button"
+                  class="hidden rounded-xl border border-ink/20 bg-white px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+                >
+                  Coba lagi
+                </button>
+              </div>
+              <p
+                id="collection-feedback"
+                role="status"
+                aria-live="polite"
+                class="mt-3 hidden rounded-xl border px-4 py-3 text-sm font-semibold"
+              ></p>
+              <div
+                id="collection-status"
+                role="status"
+                aria-live="polite"
+                class="mt-4 text-sm leading-relaxed text-ink/75"
+              ></div>
+              <div
+                id="collection-grid"
+                class="mt-5 hidden grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= CREATOR STUDIO ======================= -->
+      <section id="creator-studio" class="scroll-mt-24 pt-14" aria-labelledby="creator-studio-heading">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6">
+          <div class="rounded-3xl border border-ink/10 bg-white/80 p-6 shadow-sm sm:p-8">
+            <p class="font-display text-xs font-bold tracking-widest text-primary uppercase">
+              Creator
+            </p>
+            <h2
+              id="creator-studio-heading"
+              class="font-display mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl"
+            >
+              Creator Studio
+            </h2>
+            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ink/70">
+              Kelola katalog media milik akun creator: tambahkan judul baru, perbarui informasi,
+              unggah cover, dan hapus media yang tidak lagi ditampilkan.
+            </p>
+
+            <div
+              id="creator-guest"
+              class="mt-6 hidden rounded-2xl border border-dashed border-ink/20 bg-soft p-5 sm:p-6"
+            >
+              <p class="font-display text-base font-bold text-ink">
+                Masuk sebagai creator untuk membuka studio
+              </p>
+              <p class="mt-1 max-w-2xl text-sm leading-relaxed text-ink/70">
+                Tamu dan akun pengguna biasa tidak dapat mengelola media. Creator Studio memakai
+                pemeriksaan role dan kepemilikan media di backend.
+              </p>
+              <button
+                type="button"
+                data-auth-open="login"
+                class="mt-4 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                Masuk ke akun creator
+              </button>
+            </div>
+
+            <div
+              id="creator-locked"
+              class="mt-6 hidden rounded-2xl border border-accent/60 bg-accent/20 p-5 sm:p-6"
+            >
+              <p class="font-display text-base font-bold text-ink">Creator Studio terkunci</p>
+              <p id="creator-locked-message" class="mt-1 max-w-2xl text-sm leading-relaxed text-ink/75">
+                Creator Studio hanya tersedia untuk akun dengan role creator.
+              </p>
+            </div>
+
+            <div id="creator-panel" class="mt-6 hidden">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <p id="creator-summary" class="text-sm font-semibold text-ink/75"></p>
+                <button
+                  id="creator-add-button"
+                  type="button"
+                  class="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+                >
+                  Tambah media
+                </button>
+              </div>
+              <p
+                id="creator-feedback"
+                role="status"
+                aria-live="polite"
+                class="mt-3 hidden rounded-xl border px-4 py-3 text-sm font-semibold"
+              ></p>
+
+              <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
+                <div class="lg:col-span-3">
+                  <h3 class="font-display text-lg font-bold text-ink">Media milik saya</h3>
+                  <div
+                    id="creator-list-status"
+                    role="status"
+                    aria-live="polite"
+                    class="mt-3 text-sm leading-relaxed text-ink/75"
+                  ></div>
+                  <button
+                    id="creator-retry"
+                    type="button"
+                    class="mt-3 hidden rounded-xl border border-ink/20 bg-white px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+                  >
+                    Coba lagi
+                  </button>
+                  <div
+                    id="creator-media-list"
+                    class="mt-4 hidden grid-cols-1 gap-4 sm:grid-cols-2"
+                  ></div>
+                </div>
+
+                <div
+                  id="creator-form-panel"
+                  class="rounded-2xl border border-ink/10 bg-soft p-5 lg:col-span-2"
+                >
+                  <h3 id="creator-form-heading" class="font-display text-lg font-bold text-ink">
+                    Tambah media baru
+                  </h3>
+                  <p class="mt-1 text-xs leading-relaxed text-ink/70">
+                    Field bertanda wajib diisi. Cover menerima JPG, JPEG, PNG, atau WEBP maksimal
+                    4 MB.
+                  </p>
+                  <p
+                    id="creator-form-error"
+                    role="alert"
+                    class="mt-3 hidden rounded-xl border px-4 py-3 text-sm font-semibold"
+                  ></p>
+
+                  <form id="creator-media-form" class="mt-4 space-y-4" novalidate>
+                    <div>
+                      <label for="creator-title" class="block text-sm font-bold text-ink">
+                        Judul <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="creator-title"
+                        name="title"
+                        type="text"
+                        maxlength="255"
+                        required
+                        aria-describedby="creator-title-error"
+                        class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      />
+                      <p
+                        id="creator-title-error"
+                        class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                      ></p>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label for="creator-type" class="block text-sm font-bold text-ink">
+                          Tipe <span aria-hidden="true">*</span>
+                        </label>
+                        <select
+                          id="creator-type"
+                          name="type"
+                          required
+                          aria-describedby="creator-type-error"
+                          class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        >
+                          <option value="anime">Anime</option>
+                          <option value="manga">Manga</option>
+                          <option value="drama">Drama</option>
+                          <option value="light_novel">Light Novel</option>
+                        </select>
+                        <p
+                          id="creator-type-error"
+                          class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                        ></p>
+                      </div>
+
+                      <div>
+                        <label for="creator-field-status" class="block text-sm font-bold text-ink">
+                          Status <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          id="creator-field-status"
+                          name="status"
+                          type="text"
+                          maxlength="50"
+                          required
+                          placeholder="Finished Airing"
+                          aria-describedby="creator-field-status-error"
+                          class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        />
+                        <p
+                          id="creator-field-status-error"
+                          class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                        ></p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="creator-genres" class="block text-sm font-bold text-ink">
+                        Genre <span aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="creator-genres"
+                        name="genres"
+                        type="text"
+                        required
+                        placeholder="Action, Adventure, Drama"
+                        aria-describedby="creator-genres-help creator-genres-error"
+                        class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      />
+                      <p id="creator-genres-help" class="mt-1 text-xs text-ink/60">
+                        Pisahkan beberapa genre dengan koma. Setiap genre maksimal 50 karakter.
+                      </p>
+                      <p
+                        id="creator-genres-error"
+                        class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                      ></p>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label for="creator-release-year" class="block text-sm font-bold text-ink">
+                          Tahun rilis <span aria-hidden="true">*</span>
+                        </label>
+                        <input
+                          id="creator-release-year"
+                          name="release_year"
+                          type="number"
+                          min="1900"
+                          step="1"
+                          required
+                          placeholder="2024"
+                          aria-describedby="creator-release-year-error"
+                          class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        />
+                        <p
+                          id="creator-release-year-error"
+                          class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                        ></p>
+                      </div>
+
+                      <div>
+                        <label for="creator-episodes" class="block text-sm font-bold text-ink">
+                          Episode
+                        </label>
+                        <input
+                          id="creator-episodes"
+                          name="episodes"
+                          type="number"
+                          min="1"
+                          max="10000"
+                          step="1"
+                          placeholder="12"
+                          aria-describedby="creator-episodes-error"
+                          class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        />
+                        <p
+                          id="creator-episodes-error"
+                          class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                        ></p>
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label for="creator-field-studio" class="block text-sm font-bold text-ink">
+                          Studio
+                        </label>
+                        <input
+                          id="creator-field-studio"
+                          name="studio"
+                          type="text"
+                          maxlength="255"
+                          aria-describedby="creator-field-studio-error"
+                          class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        />
+                        <p
+                          id="creator-field-studio-error"
+                          class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                        ></p>
+                      </div>
+
+                      <div>
+                        <label for="creator-score" class="block text-sm font-bold text-ink">
+                          Skor (0–10)
+                        </label>
+                        <input
+                          id="creator-score"
+                          name="score"
+                          type="number"
+                          min="0"
+                          max="10"
+                          step="0.1"
+                          aria-describedby="creator-score-error"
+                          class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        />
+                        <p
+                          id="creator-score-error"
+                          class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                        ></p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="creator-synopsis" class="block text-sm font-bold text-ink">
+                        Sinopsis
+                      </label>
+                      <textarea
+                        id="creator-synopsis"
+                        name="synopsis"
+                        rows="3"
+                        aria-describedby="creator-synopsis-error"
+                        class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      ></textarea>
+                      <p
+                        id="creator-synopsis-error"
+                        class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                      ></p>
+                    </div>
+
+                    <div>
+                      <label for="creator-poster-url" class="block text-sm font-bold text-ink">
+                        URL poster
+                      </label>
+                      <input
+                        id="creator-poster-url"
+                        name="poster_url"
+                        type="url"
+                        maxlength="2048"
+                        placeholder="https://contoh.com/poster.jpg"
+                        aria-describedby="creator-poster-url-error"
+                        class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      />
+                      <p
+                        id="creator-poster-url-error"
+                        class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                      ></p>
+                    </div>
+
+                    <div>
+                      <label for="creator-cover" class="block text-sm font-bold text-ink">
+                        Cover (JPG, JPEG, PNG, WEBP; maks. 4 MB)
+                      </label>
+                      <input
+                        id="creator-cover"
+                        name="cover"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                        aria-describedby="creator-cover-help creator-cover-error"
+                        class="mt-1.5 block w-full rounded-xl border border-ink/20 bg-white px-3 py-2 text-sm text-ink/80 file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      />
+                      <p id="creator-cover-help" class="mt-1 text-xs text-ink/60">
+                        Cover bersifat opsional saat menambah media. Saat mengedit, pilih file baru
+                        hanya jika ingin mengganti cover lama.
+                      </p>
+                      <p
+                        id="creator-cover-error"
+                        class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+                      ></p>
+                      <div
+                        id="creator-cover-preview-wrap"
+                        class="mt-3 hidden rounded-xl border border-ink/10 bg-white p-3"
+                      >
+                        <p class="text-xs font-semibold text-ink/70">Pratinjau cover</p>
+                        <img
+                          id="creator-cover-preview"
+                          src="image/poster/placeholder.svg"
+                          alt="Pratinjau cover media"
+                          width="320"
+                          height="180"
+                          class="mt-2 aspect-[16/9] w-full rounded-lg object-cover"
+                        />
+                        <p id="creator-cover-info" class="mt-2 text-xs text-ink/70"></p>
+                        <button
+                          id="creator-cover-clear"
+                          type="button"
+                          class="mt-2 rounded-lg border border-ink/20 bg-soft px-3 py-1.5 text-xs font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        >
+                          Batalkan pilihan cover
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                      <button
+                        id="creator-submit"
+                        type="submit"
+                        class="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+                      >
+                        Simpan media
+                      </button>
+                      <button
+                        id="creator-cancel"
+                        type="button"
+                        class="rounded-xl border border-ink/20 bg-white px-4 py-2.5 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+                      >
+                        Batal / Reset
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ============================ KONTAK ============================ -->
       <section id="contact" class="scroll-mt-24 pt-14" aria-labelledby="contact-heading">
         <div class="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
@@ -591,6 +1155,260 @@
         </div>
       </div>
     </footer>
+
+    <!-- Detail media dari API FlipPlay (disembunyikan sampai pengguna memilih Lihat detail) -->
+    <div
+      id="media-detail-dialog"
+      class="fixed inset-0 z-40 hidden items-center justify-center bg-ink/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="media-detail-title"
+    >
+      <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-soft p-6 shadow-xl sm:p-8">
+        <div class="flex items-start justify-between gap-4">
+          <h2 id="media-detail-title" class="font-display text-xl font-extrabold text-ink">
+            Detail Media
+          </h2>
+          <button
+            id="media-detail-close"
+            type="button"
+            class="rounded-xl border border-ink/20 px-3 py-1.5 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            Tutup
+          </button>
+        </div>
+        <div id="media-detail-body" class="mt-4 text-sm leading-relaxed text-ink/80" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Dialog autentikasi (Login / Register) -->
+    <div
+      id="auth-dialog"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-dialog-title"
+      aria-describedby="auth-dialog-description"
+    >
+      <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-soft p-6 shadow-xl sm:p-8">
+        <div class="flex items-start justify-between gap-4">
+          <h2 id="auth-dialog-title" class="font-display text-xl font-extrabold text-ink">
+            Akun FlipPlay
+          </h2>
+          <button
+            id="auth-close"
+            type="button"
+            class="rounded-xl border border-ink/20 px-3 py-1.5 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            Tutup
+          </button>
+        </div>
+        <p id="auth-dialog-description" class="mt-2 text-sm leading-relaxed text-ink/70">
+          Masuk dengan akun FlipPlay untuk mengelola koleksi dan studio.
+        </p>
+
+        <div
+          role="tablist"
+          aria-label="Mode autentikasi"
+          class="mt-5 grid grid-cols-2 gap-2 rounded-xl border border-ink/10 bg-white/70 p-1.5"
+        >
+          <button
+            id="auth-tab-login"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="auth-login-form"
+            class="rounded-lg px-3 py-2 text-sm font-bold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-selected:bg-primary aria-selected:text-white"
+          >
+            Masuk
+          </button>
+          <button
+            id="auth-tab-register"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="auth-register-form"
+            class="rounded-lg px-3 py-2 text-sm font-bold text-ink/70 transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-selected:bg-primary aria-selected:text-white"
+          >
+            Daftar
+          </button>
+        </div>
+
+        <p
+          id="auth-feedback"
+          role="alert"
+          aria-live="assertive"
+          class="mt-4 hidden rounded-xl border px-4 py-3 text-sm font-semibold"
+        ></p>
+
+        <form id="auth-login-form" class="mt-5 space-y-4" novalidate>
+          <div>
+            <label for="auth-login-email" class="block text-sm font-bold text-ink">Email</label>
+            <input
+              id="auth-login-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              aria-describedby="auth-login-email-error"
+              class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-4 py-3 text-base text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <p
+              id="auth-login-email-error"
+              class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+            ></p>
+          </div>
+          <div>
+            <label for="auth-login-password" class="block text-sm font-bold text-ink">
+              Password
+            </label>
+            <input
+              id="auth-login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              aria-describedby="auth-login-password-error"
+              class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-4 py-3 text-base text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <p
+              id="auth-login-password-error"
+              class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+            ></p>
+          </div>
+          <button
+            id="auth-login-submit"
+            type="submit"
+            class="w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+          >
+            Masuk
+          </button>
+        </form>
+
+        <form id="auth-register-form" class="mt-5 hidden space-y-4" novalidate>
+          <div>
+            <label for="auth-register-name" class="block text-sm font-bold text-ink">Nama</label>
+            <input
+              id="auth-register-name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              maxlength="255"
+              required
+              aria-describedby="auth-register-name-error"
+              class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-4 py-3 text-base text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <p
+              id="auth-register-name-error"
+              class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+            ></p>
+          </div>
+          <div>
+            <label for="auth-register-email" class="block text-sm font-bold text-ink">Email</label>
+            <input
+              id="auth-register-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              maxlength="255"
+              required
+              aria-describedby="auth-register-email-error"
+              class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-4 py-3 text-base text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <p
+              id="auth-register-email-error"
+              class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+            ></p>
+          </div>
+          <div>
+            <label for="auth-register-password" class="block text-sm font-bold text-ink">
+              Password
+            </label>
+            <input
+              id="auth-register-password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              maxlength="255"
+              required
+              aria-describedby="auth-register-password-help auth-register-password-error"
+              class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-4 py-3 text-base text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <p id="auth-register-password-help" class="mt-1 text-xs text-ink/60">
+              Minimal 8 karakter.
+            </p>
+            <p
+              id="auth-register-password-error"
+              class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+            ></p>
+          </div>
+          <div>
+            <label for="auth-register-password-confirmation" class="block text-sm font-bold text-ink">
+              Konfirmasi password
+            </label>
+            <input
+              id="auth-register-password-confirmation"
+              name="password_confirmation"
+              type="password"
+              autocomplete="new-password"
+              required
+              aria-describedby="auth-register-password-confirmation-error"
+              class="mt-1.5 w-full rounded-xl border border-ink/20 bg-white px-4 py-3 text-base text-ink placeholder:text-ink/50 focus:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+            <p
+              id="auth-register-password-confirmation-error"
+              class="mt-1 min-h-4 text-xs font-semibold text-red-700"
+            ></p>
+          </div>
+          <button
+            id="auth-register-submit"
+            type="submit"
+            class="w-full rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+          >
+            Daftar
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Dialog konfirmasi hapus media Creator Studio -->
+    <div
+      id="creator-delete-dialog"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="creator-delete-title"
+      aria-describedby="creator-delete-message"
+    >
+      <div class="w-full max-w-md rounded-2xl bg-soft p-6 shadow-xl sm:p-8">
+        <h2 id="creator-delete-title" class="font-display text-xl font-extrabold text-ink">
+          Hapus media?
+        </h2>
+        <p id="creator-delete-message" class="mt-2 text-sm leading-relaxed text-ink/75"></p>
+        <p
+          id="creator-delete-error"
+          role="alert"
+          class="mt-3 hidden rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+        ></p>
+        <div class="mt-5 flex flex-wrap justify-end gap-3">
+          <button
+            id="creator-delete-cancel"
+            type="button"
+            class="rounded-xl border border-ink/20 bg-white px-4 py-2.5 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+          >
+            Batal
+          </button>
+          <button
+            id="creator-delete-confirm"
+            type="button"
+            class="rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
+          >
+            Ya, hapus
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- ============================ TEMPLATE ============================ -->
     <!-- Struktur siap pakai; diisi oleh script.js pada tahap implementasi berikutnya. -->

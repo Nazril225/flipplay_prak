@@ -1,59 +1,228 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FlipPlay API — REST API Laravel (Modul 4 & 5)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Backend REST API FlipPlay untuk katalog media, koleksi user, autentikasi JWT, role `user`/`creator`, Creator Studio, dan upload cover media.
 
-## About Laravel
+- Base URL lokal: **`http://127.0.0.1:8000`**
+- Prefix endpoint API: **`/api`**
+- Database development: SQLite (`api/database/database.sqlite`)
+- Autentikasi: JWT Bearer token (`tymon/jwt-auth`)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Prasyarat
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.2+ dan ekstensi `pdo_sqlite`. Lingkungan audit memakai PHP 8.6.0 dan seluruh feature test lulus.
+- Composer.
+- Postman Desktop atau Newman (opsional) untuk menjalankan collection di folder `postman/`.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Menjalankan Backend
 
-## Learning Laravel
+Dari folder `api/`:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Pastikan file database SQLite ada (buat jika belum ada):
 
-## Laravel Sponsors
+```bash
+touch database/database.sqlite
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Jalankan migration dan seeder:
 
-### Premium Partners
+```bash
+php artisan migrate
+php artisan db:seed
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Seeder bersifat idempotent sehingga aman dijalankan ulang. Untuk membuat symlink storage publik (wajib agar `file_url` cover dapat dibuka lewat HTTP):
 
-## Contributing
+```bash
+php artisan storage:link
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Jalankan server:
 
-## Code of Conduct
+```bash
+php artisan serve
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Server berjalan di `http://127.0.0.1:8000`. Cek cepat:
 
-## Security Vulnerabilities
+```bash
+curl http://127.0.0.1:8000/api/media
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+> Catatan: `public/storage` adalah symlink dan tidak ikut ter-commit ke Git. Setiap fresh clone wajib menjalankan `php artisan storage:link`.
 
-## License
+## Konfigurasi Environment
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Salin `api/.env.example` menjadi `api/.env` lalu sesuaikan minimal:
+
+| Variabel | Keterangan |
+|---|---|
+| `APP_URL` | URL API, default `http://127.0.0.1:8000`. Dipakai untuk membentuk `file_url`. |
+| `JWT_SECRET` | Secret JWT; buat dengan `php artisan jwt:secret`, jangan di-commit. |
+| `JWT_TTL` | Lama token berlaku dalam menit (default 60). |
+| `FRONTEND_URL` | Origin frontend yang diizinkan CORS, pisahkan dengan koma. Development default: `http://localhost:8080,http://127.0.0.1:8080`. Production: isi hanya origin resmi, misalnya `https://flipplay.example.com`. |
+| `APP_DEBUG` | Untuk production ubah menjadi `false`. |
+
+Jangan pernah meng-commit file `.env`; hanya `.env.example` yang boleh masuk repositori.
+
+### Kompatibilitas PHP 8.6
+
+Laravel 12.74 belum menambahkan `create_sid()` pada session handler bawaannya, sehingga di PHP 8.6 pemuatan session store memunculkan warning yang oleh Laravel diubah menjadi error. Karena FlipPlay memakai JWT dan tidak membutuhkan session server-side, `AppServiceProvider` mendaftarkan `App\Support\Session\ArraySessionHandlerCompat` sebagai driver `flipplay_array` khusus saat `PHP_VERSION_ID >= 80600`. Di PHP 8.2–8.5 perilaku tetap memakai konfigurasi bawaan.
+
+Selain itu `public/index.php` mematikan `display_errors` agar notice/deprecation PHP (termasuk yang muncul sebelum error handler Laravel aktif) tidak merusak body JSON; pesan tetap tercatat di log server.
+
+## Akun Demo
+
+Akun berikut dibuat oleh `api/database/seeders/UserSeeder.php` dan hanya untuk pengembangan/demo lokal:
+
+| Email | Password | Role | Nama |
+|---|---|---|---|
+| `demo@flipplay.test` | `password` | `user` | Pengguna Demo |
+| `kedua@flipplay.test` | `password` | `user` | Pengguna Kedua |
+| `creator@flipplay.test` | `password` | `creator` | Creator Demo |
+
+Ganti kredensial demo sebelum digunakan di lingkungan produksi.
+
+## Autentikasi JWT
+
+1. **Register** `POST /api/auth/register` — role selalu dipaksa `user`; field `role` ditolak.
+2. **Login** `POST /api/auth/login` — kirim `email` dan `password`, simpan `data.access_token`.
+3. **Gunakan token** di header:
+
+```http
+Authorization: Bearer <access_token>
+Accept: application/json
+```
+
+Contoh respons login (kontrak aktual):
+
+```json
+{
+  "message": "Login berhasil.",
+  "data": {
+    "access_token": "<jwt>",
+    "token_type": "Bearer",
+    "expires_in": 3600,
+    "user": {
+      "id": 1,
+      "name": "Creator Demo",
+      "email": "creator@flipplay.test",
+      "role": "creator"
+    }
+  }
+}
+```
+
+4. **Logout** `POST /api/auth/logout` — token yang dipakai masuk blacklist.
+5. **Cek identitas** `GET /api/auth/me` dan alias `GET /api/me` — keduanya memakai `auth:api` dan format respons yang sama.
+
+Token kedaluwarsa atau token yang sudah logout akan mendapat `401` dengan pesan `Silakan login terlebih dahulu.`.
+
+## Daftar Endpoint Penting
+
+| Method | Endpoint | Auth | Role | Deskripsi |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register` | Publik | — | Registrasi user baru, mengembalikan JWT |
+| `POST` | `/api/auth/login` | Publik | — | Login, mengembalikan JWT |
+| `POST` | `/api/auth/logout` | Bearer | Semua | Logout dan blacklist token |
+| `GET` | `/api/auth/me` | Bearer | Semua | Data user terautentikasi |
+| `GET` | `/api/me` | Bearer | Semua | Alias `/api/auth/me` |
+| `GET` | `/api/media` | Publik | — | Daftar seluruh media |
+| `GET` | `/api/media/{media}` | Publik | — | Detail media beserta kolektor (tanpa email) |
+| `POST` | `/api/media` | Bearer | `creator` | Tambah media (alias legacy Creator Studio) |
+| `PATCH` | `/api/media/{media}` | Bearer | `creator` pemilik | Ubah media milik sendiri |
+| `DELETE` | `/api/media/{media}` | Bearer | `creator` pemilik | Hapus media milik sendiri |
+| `GET` | `/api/users` | Publik | — | Daftar user tanpa email |
+| `GET` | `/api/users/{user}` | Publik | — | Detail user + koleksi media, tanpa email |
+| `POST` | `/api/users/{user}/collection/{media}` | Bearer | Pemilik koleksi | Tambah media ke koleksi sendiri |
+| `DELETE` | `/api/users/{user}/collection/{media}` | Bearer | Pemilik koleksi | Hapus media dari koleksi sendiri |
+| `GET` | `/api/creator/media` | Bearer | `creator` | Daftar media milik creator |
+| `POST` | `/api/creator/media` | Bearer | `creator` | Tambah media + upload cover (multipart) |
+| `GET` | `/api/creator/media/{media}` | Bearer | `creator` pemilik | Detail media milik creator |
+| `PATCH` | `/api/creator/media/{media}` | Bearer | `creator` pemilik | Ubah media milik creator |
+| `DELETE` | `/api/creator/media/{media}` | Bearer | `creator` pemilik | Hapus media milik creator |
+
+Catatan keamanan:
+
+- Endpoint koleksi user sekarang wajib `auth:api`; mengubah koleksi user lain menghasilkan `403`.
+- `GET /api/users`, `GET /api/users/{user}`, dan relasi `users` pada media publik tidak mengekspos `email`. Email hanya dikembalikan oleh endpoint autentikasi (`register`, `login`, `/api/auth/me`, `/api/me`).
+- Judul media unik; duplikat menghasilkan `422` pada field `title`. Saat update, media yang sedang diubah diabaikan dari pengecekan unik.
+
+## Upload Cover Media
+
+Endpoint `POST /api/creator/media` dan `PATCH /api/creator/media/{media}` menerima file `cover` dengan `multipart/form-data`:
+
+- Format: `jpg`, `jpeg`, `png`, `webp`
+- Ukuran maksimal: `4096 KB` (4 MB)
+- Disimpan di disk `public` pada folder `covers/`
+- Respons memuat `file_path` dan `file_url` (contoh: `http://127.0.0.1:8000/storage/covers/namafile.png`)
+- Saat cover diganti, file lama dihapus; saat media dihapus, file cover ikut dihapus
+- `php artisan storage:link` wajib sudah dijalankan agar `file_url` dapat diakses
+
+## CORS
+
+Konfigurasi eksplisit ada di `api/config/cors.php`:
+
+- `paths`: `api/*`
+- `allowed_origins`: daftar origin dari `FRONTEND_URL` (dipisah koma)
+- `allowed_methods`: `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS`
+- `allowed_headers`: `Accept`, `Authorization`, `Content-Type`, `X-Requested-With`
+- `supports_credentials`: `false` (autentikasi memakai Bearer token, bukan cookie)
+
+### Development
+
+Default tanpa mengubah `.env`:
+
+```env
+FRONTEND_URL=http://localhost:8080,http://127.0.0.1:8080
+```
+
+Sesuaikan jika frontend dijalankan di port lain, misalnya `PORT=3000 npm start` di root project:
+
+```env
+FRONTEND_URL=http://localhost:3000,http://127.0.0.1:3000
+```
+
+### Production
+
+Isi hanya origin frontend resmi, pisahkan dengan koma bila lebih dari satu, misalnya:
+
+```env
+FRONTEND_URL=https://flipplay.example.com
+```
+
+Jika config di-cache di server, jalankan ulang `php artisan config:cache` setelah mengubah `.env`. Preflight `OPTIONS` dengan header `Authorization` diuji lewat feature test PHPUnit; pengujian CORS melalui browser nyata belum dilakukan pada tahap ini.
+
+## Pengujian
+
+```bash
+cd api
+php artisan test
+php artisan route:list
+```
+
+Feature test mencakup autentikasi JWT, role, Media Policy, CRUD media, upload cover, validasi judul unik, `/api/me`, proteksi koleksi user (401/403), privasi email user publik, dan preflight CORS.
+
+Hasil pengujian terakhir di lingkungan audit (PHP 8.6.0, SQLite in-memory): **105 tes, 460 assertion, 0 gagal** (1 deprecation dari vendor `spl_object_hash`). Newman juga lulus untuk kedua collection: Modul 4 (23 request, 58 assertion) dan Modul 5 (29 request, 71 assertion) menggunakan database SQLite sementara.
+
+## Dokumentasi Postman
+
+Collection dan environment Postman ada di folder `postman/`:
+
+- `postman/FlipPlay-Modul-4.postman_collection.json` — alur login creator + CRUD media + koleksi + negative test.
+- `postman/FlipPlay-Modul-5.postman_collection.json` — register/login/logout/me, role & otorisasi, Creator Studio CRUD, upload cover multipart.
+- `postman/FlipPlay-Local.postman_environment.json` — environment lokal bersama.
+- `postman/README.md` — langkah import, menjalankan collection, variabel, dan troubleshooting.
+
+Langkah import singkat:
+
+1. Jalankan backend di `http://127.0.0.1:8000`.
+2. Buka Postman → **Import** → pilih kedua file collection dan file environment di folder `postman/`.
+3. Pilih environment **FlipPlay Local** di pojok kanan atas.
+4. Jalankan collection sesuai urutan folder (lihat `postman/README.md`).

@@ -24,7 +24,7 @@ class UserApiTest extends TestCase
                     '*' => [
                         'id',
                         'name',
-                        'email',
+                        'role',
                         'media_collection_count',
                         'created_at',
                         'updated_at',
@@ -32,10 +32,12 @@ class UserApiTest extends TestCase
                 ],
             ]);
 
-        $first = $response->json('data.0');
-        $this->assertArrayNotHasKey('password', $first);
-        $this->assertArrayNotHasKey('remember_token', $first);
-        $this->assertArrayNotHasKey('media_collection', $first);
+        foreach ($response->json('data') as $user) {
+            $this->assertArrayNotHasKey('email', $user);
+            $this->assertArrayNotHasKey('password', $user);
+            $this->assertArrayNotHasKey('remember_token', $user);
+            $this->assertArrayNotHasKey('media_collection', $user);
+        }
     }
 
     public function test_show_returns_user_with_media_collection(): void
@@ -54,6 +56,7 @@ class UserApiTest extends TestCase
             ->assertJsonPath('data.media_collection.0.title', 'Media Koleksi');
 
         $payload = $response->json('data');
+        $this->assertArrayNotHasKey('email', $payload);
         $this->assertArrayNotHasKey('password', $payload);
         $this->assertArrayNotHasKey('remember_token', $payload);
     }

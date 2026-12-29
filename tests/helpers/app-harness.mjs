@@ -26,6 +26,17 @@ export function readSrc(name) {
 /** Path berkas katalog cadangan lokal yang dipakai aplikasi. */
 export const FALLBACK_FILE = path.join(SRC_DIR, 'data', 'fallback-anime.json');
 
+/** Base URL API Laravel default (src/config.js). */
+export const API_BASE_URL = 'http://127.0.0.1:8000/api';
+
+/** true bila URL tersebut menuju REST API Laravel. */
+export function isApiUrl(url) {
+  const value = String(url);
+  return value === API_BASE_URL ||
+    value.startsWith(`${API_BASE_URL}/`) ||
+    value.startsWith(`${API_BASE_URL}?`);
+}
+
 /** Membaca isi berkas katalog cadangan lokal apa adanya. */
 export function readFallbackPayload() {
   return JSON.parse(readFileSync(FALLBACK_FILE, 'utf8'));
@@ -115,10 +126,15 @@ export function jikanPayload(items, options = {}) {
  *   options.fallback = 'file'  (default) berkas lokal dilayani apa adanya
  *                      'error' berkas lokal gagal dimuat
  *                      'empty' berkas lokal dijawab dengan data kosong
+ *
+ * Permintaan ke REST API Laravel (GET /api/media) secara default dianggap
+ * gagal (server tidak tersedia) agar tes lama tetap menguji jalur Jikan dan
+ * fallback lokal. Tes Modul 6 dapat memberikan options.apiHandler(url, opts, index).
  */
 export function createFetchMock(handler, options = {}) {
   const calls = [];
   const fallbackMode = options.fallback || 'file';
+  const apiHandler = typeof options.apiHandler === 'function' ? options.apiHandler : null;
 
   const mock = async (url, opts = {}) => {
     calls.push({ url: String(url), options: opts });
@@ -135,6 +151,15 @@ export function createFetchMock(handler, options = {}) {
       return jsonResponse(readFallbackPayload());
     }
 
+    if (isApiUrl(url)) {
+      if (!apiHandler) {
+        throw new TypeError('Failed to fetch');
+      }
+
+      const apiCallIndex = calls.filter((call) => isApiUrl(call.url)).length;
+      return apiHandler(String(url), opts, apiCallIndex);
+    }
+
     const result = await handler(String(url), opts, calls.length);
     return result;
   };
@@ -143,6 +168,7 @@ export function createFetchMock(handler, options = {}) {
   mock.callCount = () => calls.length;
   mock.jikanCalls = () => calls.filter((call) => call.url.includes('api.jikan.moe'));
   mock.localCalls = () => calls.filter((call) => isFallbackUrl(call.url));
+  mock.apiCalls = () => calls.filter((call) => isApiUrl(call.url));
   return mock;
 }
 
@@ -226,6 +252,10 @@ export async function createApp(options = {}) {
 
   window.fetch = fetchImpl;
 
+  if (options.apiBaseUrl) {
+    window.FLIPPLAY_API_BASE_URL = options.apiBaseUrl;
+  }
+
   // Tunggu dokumen selesai diparse sebelum script aplikasi dievaluasi.
   if (document.readyState !== 'complete') {
     await new Promise((resolve) => {
@@ -233,7 +263,17 @@ export async function createApp(options = {}) {
     });
   }
 
-  window.eval(readSrc('script.js'));
+  [
+    'config.js',
+    'api-client.js',
+    'session.js',
+    'account-ui.js',
+    'collection.js',
+    'creator.js',
+    'script.js',
+  ].forEach((name) => {
+    window.eval(readSrc(name));
+  });
 
   const app = {
     dom,

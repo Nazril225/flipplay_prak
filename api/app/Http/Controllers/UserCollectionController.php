@@ -7,15 +7,19 @@ use App\Models\Media;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class UserCollectionController extends Controller
 {
     /**
      * Add a media to the user's collection.
      */
-    public function store(User $user, Media $media): JsonResponse
+    public function store(Request $request, User $user, Media $media): JsonResponse
     {
+        $this->authorizeCollectionOwner($request, $user);
+
         if ($user->mediaCollection()->whereKey($media->getKey())->exists()) {
             return $this->duplicateResponse();
         }
@@ -40,8 +44,10 @@ class UserCollectionController extends Controller
     /**
      * Remove a media from the user's collection.
      */
-    public function destroy(User $user, Media $media): Response|JsonResponse
+    public function destroy(Request $request, User $user, Media $media): Response|JsonResponse
     {
+        $this->authorizeCollectionOwner($request, $user);
+
         $detached = $user->mediaCollection()->detach($media->getKey());
 
         if ($detached === 0) {
@@ -51,6 +57,21 @@ class UserCollectionController extends Controller
         }
 
         return response()->noContent();
+    }
+
+    /**
+     * Ensure the authenticated user may only change their own collection.
+     */
+    private function authorizeCollectionOwner(Request $request, User $user): void
+    {
+        $authenticatedUser = $request->user('api');
+
+        if (
+            $authenticatedUser === null
+            || (int) $authenticatedUser->getKey() !== (int) $user->getKey()
+        ) {
+            throw new AccessDeniedHttpException();
+        }
     }
 
     /**

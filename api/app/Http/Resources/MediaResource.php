@@ -26,8 +26,10 @@ class MediaResource extends JsonResource
             'score' => $this->score,
             'synopsis' => $this->synopsis,
             'poster_url' => $this->poster_url,
+            'file_path' => $this->file_path,
+            'file_url' => $this->file_url,
             'users_count' => $this->whenCounted('users'),
-            'users' => UserResource::collection($this->whenLoaded('users')),
+            'users' => UserSummaryResource::collection($this->whenLoaded('users')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

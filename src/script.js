@@ -11,6 +11,8 @@
  *   dan validasi form kontak.
  * - Semua teks dinamis dipasang lewat textContent/setAttribute.
  * - Tidak menggunakan innerHTML, eval, atau document.write.
+ * - Modul 6 Tahap 1: katalog API FlipPlay, API client terpusat,
+ *   dan detail media, dengan fallback Jikan + katalog lokal.
  */
 
 (function () {
@@ -20,7 +22,12 @@
   // 1. KONSTANTA
   // =========================================================
 
-  const API_BASE_URL = 'https://api.jikan.moe/v4/anime';
+  const JIKAN_API_URL = 'https://api.jikan.moe/v4/anime';
+
+  const FLIPPLAY_CONFIG = window.FlipPlayConfig || {};
+  const FLIPPLAY_ENDPOINTS = FLIPPLAY_CONFIG.endpoints || {};
+  const MEDIA_ENDPOINT = FLIPPLAY_ENDPOINTS.media || '/media';
+  const FLIPPLAY_REQUEST_TIMEOUT_MS = Number(FLIPPLAY_CONFIG.requestTimeoutMs) || 8000;
 
   const API_QUERY = {
     sfw: 'true',
@@ -114,11 +121,17 @@
     statusRenderedCount: -1,
     dataSource: 'none',
     liveStatus: 'idle',
-    liveError: null
+    liveError: null,
+    apiError: null
   };
 
   let els = null;
   let retryAction = null;
+  let flipplayApiClient = null;
+  let detailModal = null;
+  let detailRequestSeq = 0;
+  let detailTrigger = null;
+  let pendingCatalogRefresh = false;
 
   // =========================================================
   // 2. ERROR API
@@ -134,12 +147,132 @@
     }
   }
 
+  function getFlipplayApiClient() {
+    if (flipplayApiClient) return flipplayApiClient;
+
+    if (
+      !window.FlipPlayApi ||
+      typeof window.FlipPlayApi.createApiClient !== 'function'
+    ) {
+      return null;
+    }
+
+    flipplayApiClient = window.FlipPlayApi.createApiClient({
+      timeoutMs: FLIPPLAY_REQUEST_TIMEOUT_MS
+    });
+    return flipplayApiClient;
+  }
+
+  function convertApiClientError(error) {
+    if (error instanceof ApiError) return error;
+
+    const status = error && typeof error.status === 'number'
+      ? error.status
+      : null;
+
+    switch (error && error.kind) {
+      case 'network':
+        return new ApiError('api-network', null, error);
+      case 'timeout':
+        return new ApiError('api-timeout', null, error);
+      case 'invalid-json':
+        return new ApiError('api-json', status, error);
+      case 'http':
+        return new ApiError('api-http', status, error);
+      case 'cancelled':
+        return new ApiError('cancelled', null, error);
+      default:
+        return new ApiError('api-unknown', status, error);
+    }
+  }
+
+  function describeApiError(error) {
+    if (!(error instanceof ApiError)) {
+      return 'Terjadi kesalahan saat memuat API FlipPlay.';
+    }
+
+    const serverMessage = error.detail &&
+      typeof error.detail.message === 'string' &&
+      error.detail.message.trim() !== ''
+      ? error.detail.message.trim()
+      : '';
+
+    switch (error.kind) {
+      case 'api-network':
+        return 'Tidak dapat terhubung ke API FlipPlay. Pastikan server backend Laravel berjalan di alamat yang dikonfigurasi.';
+
+      case 'api-timeout':
+        return `API FlipPlay tidak merespons dalam ${Math.round(FLIPPLAY_REQUEST_TIMEOUT_MS / 1000)} detik. Periksa koneksi, lalu coba lagi.`;
+
+      case 'api-json':
+        return 'Respons API FlipPlay tidak valid: format JSON-nya tidak valid.';
+
+      case 'api-shape':
+        return 'Format data dari API FlipPlay tidak sesuai dengan yang diharapkan.';
+
+      case 'api-http': {
+        if (serverMessage) {
+          return `API FlipPlay membalas HTTP ${error.status}: ${serverMessage}`;
+        }
+
+        if (error.status === 401) {
+          return 'API FlipPlay menolak permintaan (HTTP 401): sesi login tidak valid atau sudah berakhir.';
+        }
+
+        if (error.status === 403) {
+          return 'API FlipPlay menolak permintaan (HTTP 403): Anda tidak memiliki izin.';
+        }
+
+        if (error.status === 404) {
+          return 'Data tidak ditemukan di API FlipPlay (HTTP 404).';
+        }
+
+        if (error.status === 409) {
+          return 'Permintaan API FlipPlay bentrok dengan data yang sudah ada (HTTP 409).';
+        }
+
+        if (error.status === 422) {
+          return 'Data yang dikirim ke API FlipPlay tidak valid (HTTP 422).';
+        }
+
+        return `Permintaan ke API FlipPlay gagal (HTTP ${error.status}).`;
+      }
+
+      case 'api-unavailable':
+        return 'Modul API client FlipPlay tidak tersedia. Pastikan api-client.js dimuat.';
+
+      default:
+        return 'Terjadi kesalahan saat memuat API FlipPlay.';
+    }
+  }
+
+  function describeApiErrorBriefly(error) {
+    if (!(error instanceof ApiError)) return 'terjadi kesalahan tidak terduga';
+
+    switch (error.kind) {
+      case 'api-network':
+        return 'koneksi ke API FlipPlay gagal';
+      case 'api-timeout':
+        return 'API FlipPlay tidak merespons';
+      case 'api-json':
+        return 'respons API FlipPlay bukan JSON yang valid';
+      case 'api-shape':
+        return 'format data API FlipPlay tidak sesuai';
+      case 'api-http':
+        return `API FlipPlay membalas HTTP ${error.status}`;
+      case 'api-unavailable':
+        return 'modul API client tidak tersedia';
+      default:
+        return 'permintaan ke API FlipPlay gagal';
+    }
+  }
+
   // =========================================================
   // 3. NORMALISASI DATA
   // =========================================================
 
   function buildAnimeUrl(page) {
-    const url = new URL(API_BASE_URL);
+    const url = new URL(JIKAN_API_URL);
 
     Object.keys(API_QUERY).forEach((key) => {
       url.searchParams.set(key, API_QUERY[key]);
@@ -224,6 +357,70 @@
       synopsis: cleanSynopsis(source.synopsis),
       url: toTextOrNull(source.url),
       origin: origin === 'fallback' ? 'fallback' : 'live'
+    };
+  }
+
+  const MEDIA_TYPE_LABELS = {
+    anime: 'Anime',
+    manga: 'Manga',
+    drama: 'Drama',
+    light_novel: 'Light Novel'
+  };
+
+  function normalizeMediaGenres(value) {
+    if (!Array.isArray(value)) return [];
+
+    return value
+      .map((item) => {
+        if (typeof item === 'string') return toTextOrNull(item);
+        return item && typeof item === 'object'
+          ? toTextOrNull(item.name)
+          : null;
+      })
+      .filter((name) => name !== null);
+  }
+
+  function buildMediaSubtitle(media) {
+    const parts = [];
+    const typeLabel = MEDIA_TYPE_LABELS[media.type] || toTextOrNull(media.type);
+
+    if (typeLabel) parts.push(typeLabel);
+    if (media.release_year !== null) parts.push(String(media.release_year));
+    if (media.studio) parts.push(media.studio);
+
+    return parts.length > 0 ? parts.join(' · ') : null;
+  }
+
+  function normalizeFlipplayMedia(raw) {
+    const source = raw && typeof raw === 'object' ? raw : {};
+    const normalized = {
+      id: toNumberOrNull(source.id),
+      type: toTextOrNull(source.type),
+      release_year: toNumberOrNull(source.release_year),
+      studio: toTextOrNull(source.studio),
+      users_count: toNumberOrNull(source.users_count)
+    };
+
+    return {
+      mal_id: null,
+      api_id: normalized.id,
+      title: toTextOrNull(source.title) || 'Judul tidak tersedia',
+      title_english: buildMediaSubtitle(normalized),
+      poster_url:
+        toTextOrNull(source.poster_url) ||
+        toTextOrNull(source.file_url),
+      score: toNumberOrNull(source.score),
+      episodes: toNumberOrNull(source.episodes),
+      status: toTextOrNull(source.status),
+      genres: normalizeMediaGenres(source.genres),
+      themes: [],
+      synopsis: cleanSynopsis(source.synopsis),
+      url: null,
+      media_type: normalized.type,
+      release_year: normalized.release_year,
+      studio: normalized.studio,
+      users_count: normalized.users_count,
+      origin: 'api'
     };
   }
 
@@ -516,14 +713,16 @@
       true
     );
     const paragraphs = fragment.querySelectorAll('p');
+    const noun = getCatalogNoun();
 
     if (paragraphs[0]) {
-      paragraphs[0].textContent = 'Belum ada anime untuk ditampilkan';
+      paragraphs[0].textContent = `Belum ada ${noun} untuk ditampilkan`;
     }
 
     if (paragraphs[1]) {
-      paragraphs[1].textContent =
-        'Katalog kosong. Silakan coba memuat ulang beberapa saat lagi.';
+      paragraphs[1].textContent = state.dataSource === 'api'
+        ? 'Katalog media di API FlipPlay masih kosong. Tambahkan media melalui Creator Studio atau coba muat ulang nanti.'
+        : 'Katalog kosong. Silakan coba memuat ulang beberapa saat lagi.';
     }
 
     setStatusContent(fragment);
@@ -555,16 +754,23 @@
 
     const title = document.createElement('p');
     title.className = 'font-display text-base font-bold text-ink';
-    title.textContent =
-      state.dataSource === 'live' ? 'Katalog siap' : 'Katalog contoh lokal';
 
     const description = document.createElement('p');
     description.className = 'text-sm leading-relaxed text-ink/70';
 
-    description.textContent =
-      state.dataSource === 'live'
-        ? `${state.animeList.length} anime berhasil dimuat dari Jikan API.`
-        : `${state.animeList.length} anime contoh dimuat dari berkas lokal FlipPlay, bukan dari Jikan API.`;
+    if (state.dataSource === 'api') {
+      title.textContent = 'Katalog siap';
+      description.textContent =
+        `${state.animeList.length} media berhasil dimuat dari API FlipPlay.`;
+    } else if (state.dataSource === 'jikan') {
+      title.textContent = 'Katalog siap';
+      description.textContent =
+        `${state.animeList.length} anime berhasil dimuat dari Jikan API.`;
+    } else {
+      title.textContent = 'Katalog contoh lokal';
+      description.textContent =
+        `${state.animeList.length} anime contoh dimuat dari berkas lokal FlipPlay, bukan dari Jikan API.`;
+    }
 
     panel.appendChild(title);
     panel.appendChild(description);
@@ -585,7 +791,7 @@
 
     if (!notice || !noticeText) return;
 
-    if (state.dataSource === 'live') {
+    if (state.dataSource === 'api' || state.dataSource === 'jikan') {
       notice.classList.add('hidden');
       noticeText.textContent = '';
       if (retryButton) retryButton.classList.add('hidden');
@@ -596,7 +802,7 @@
 
     if (state.liveStatus === 'pending') {
       noticeText.textContent =
-        'Katalog contoh lokal sudah tampil selagi Jikan API diperiksa. Data di bawah ini adalah data contoh lokal, bukan data live dari Jikan API.';
+        'Katalog contoh lokal sudah tampil selagi API FlipPlay dan Jikan API diperiksa. Data di bawah ini adalah data contoh lokal, bukan data live dari Jikan API.';
       if (retryButton) retryButton.classList.add('hidden');
       return;
     }
@@ -605,8 +811,12 @@
       ? describeError(state.liveError)
       : 'Permintaan ke Jikan API gagal.';
 
+    const apiNote = state.apiError
+      ? ` API FlipPlay juga tidak bisa dimuat (${describeApiErrorBriefly(state.apiError)}).`
+      : '';
+
     noticeText.textContent =
-      `Data live dari Jikan API tidak bisa dimuat. ${alasan} ` +
+      `Data live dari Jikan API tidak bisa dimuat. ${alasan}${apiNote} ` +
       'Katalog di bawah memakai data contoh lokal dari berkas FlipPlay, ' +
       'jadi datanya bukan data live dari Jikan API.';
 
@@ -657,9 +867,15 @@
 
   /** Alt text yang jujur: ilustrasi lokal tidak boleh seolah sebagai poster resmi. */
   function buildPosterAlt(anime) {
-    return anime.origin === 'fallback'
-      ? `Ilustrasi lokal untuk ${anime.title}, bukan poster resmi`
-      : `Poster ${anime.title}`;
+    if (anime.origin === 'fallback') {
+      return `Ilustrasi lokal untuk ${anime.title}, bukan poster resmi`;
+    }
+
+    if (!anime.poster_url) {
+      return `Ilustrasi cadangan untuk ${anime.title}, bukan poster resmi`;
+    }
+
+    return `Poster ${anime.title}`;
   }
 
   function normalizeName(value) {
@@ -847,7 +1063,15 @@
     const detailLink = card.querySelector('[data-detail-link]');
 
     if (detailLink) {
-      if (isSafeHttpUrl(anime.url)) {
+      if (anime.origin === 'api' && anime.api_id !== null) {
+        detailLink.setAttribute('href', '#media-detail-dialog');
+        detailLink.setAttribute('aria-haspopup', 'dialog');
+        detailLink.textContent = 'Lihat detail';
+        detailLink.addEventListener('click', (event) => {
+          event.preventDefault();
+          openMediaDetail(anime.api_id, detailLink);
+        });
+      } else if (isSafeHttpUrl(anime.url)) {
         detailLink.setAttribute('href', anime.url);
         detailLink.setAttribute('target', '_blank');
         detailLink.setAttribute('rel', 'noopener noreferrer');
@@ -866,6 +1090,9 @@
       if (anime.origin === 'fallback') {
         sourceBadge.classList.remove('hidden');
         sourceBadge.textContent = 'Data contoh lokal';
+      } else if (anime.origin === 'api') {
+        sourceBadge.classList.remove('hidden');
+        sourceBadge.textContent = 'Katalog FlipPlay';
       } else {
         sourceBadge.remove();
       }
@@ -917,11 +1144,16 @@
     );
   }
 
+  function getCatalogNoun() {
+    return state.dataSource === 'api' ? 'media' : 'anime';
+  }
+
   function updateResultCount(visibleCount) {
     const loaded = state.animeList.length;
     const visible = typeof visibleCount === 'number'
       ? visibleCount
       : getVisibleAnime().length;
+    const noun = getCatalogNoun();
 
     if (loaded === 0) {
       // Pesan "kosong" hanya boleh muncul setelah proses pemuatan selesai.
@@ -929,10 +1161,10 @@
         ? 'Memuat katalog…'
         : 'Katalog kosong';
     } else if (visible === loaded) {
-      els.resultCount.textContent = `${loaded} anime ditampilkan`;
+      els.resultCount.textContent = `${loaded} ${noun} ditampilkan`;
     } else {
       els.resultCount.textContent =
-        `Menampilkan ${visible} dari ${loaded} anime`;
+        `Menampilkan ${visible} dari ${loaded} ${noun}`;
     }
   }
 
@@ -1000,7 +1232,7 @@
 
   function updateLoadMoreButton() {
     const bisaMuatLagi =
-      state.dataSource === 'live' && state.hasNextPage && !state.isLoading;
+      state.dataSource === 'jikan' && state.hasNextPage && !state.isLoading;
 
     els.loadMoreButton.disabled = !bisaMuatLagi;
   }
@@ -1009,6 +1241,20 @@
     if (state.dataSource === 'fallback') {
       els.loadMoreNote.textContent =
         'Katalog contoh lokal hanya berisi satu halaman. Muat lebih banyak aktif setelah Jikan API berhasil diakses.';
+      return;
+    }
+
+    if (state.dataSource === 'api') {
+      if (state.isLoading) {
+        els.loadMoreNote.textContent =
+          'Sedang memuat katalog media dari API FlipPlay…';
+      } else if (state.animeList.length === 0) {
+        els.loadMoreNote.textContent =
+          'Belum ada media yang dapat dimuat dari API FlipPlay.';
+      } else {
+        els.loadMoreNote.textContent =
+          `${state.animeList.length} media dimuat dari API FlipPlay. Semua media yang tersedia sudah ditampilkan.`;
+      }
       return;
     }
 
@@ -1120,12 +1366,54 @@
     );
   }
 
+  async function requestFlipplayCatalog() {
+    const api = getFlipplayApiClient();
+
+    if (!api) {
+      throw new ApiError('api-unavailable', null, null);
+    }
+
+    let payload;
+
+    try {
+      payload = await api.get(MEDIA_ENDPOINT);
+    } catch (error) {
+      throw convertApiClientError(error);
+    }
+
+    if (!payload || !Array.isArray(payload.data)) {
+      throw new ApiError('api-shape', null, null);
+    }
+
+    return {
+      items: payload.data
+        .filter((item) => item && typeof item === 'object')
+        .map((item) => normalizeFlipplayMedia(item)),
+      hasNextPage: false
+    };
+  }
+
+  function appendApiErrorNote() {
+    if (!state.apiError) return;
+
+    const note = document.createElement('p');
+    note.className =
+      'mt-3 rounded-xl border border-ink/15 bg-white/70 px-4 py-3 text-sm text-ink/80';
+    note.textContent =
+      `API FlipPlay juga gagal dimuat (${describeApiErrorBriefly(state.apiError)}). ` +
+      describeApiError(state.apiError);
+
+    els.status.appendChild(note);
+  }
+
   /**
    * Alur pemuatan awal:
    * 1. Katalog contoh lokal dimuat lebih dulu supaya kartu langsung terlihat.
-   * 2. Jikan API lalu diminta; kalau berhasil, katalog contoh diganti data live.
-   * 3. Kalau Jikan API gagal, katalog contoh tetap dipakai dan banner jujur
-   *    menjelaskan penyebab kegagalannya.
+   * 2. API FlipPlay (GET /media) diminta; kalau berhasil, data API menggantikan
+   *    katalog contoh (termasuk ketika API mengembalikan daftar kosong).
+   * 3. Kalau API FlipPlay tidak tersedia, Jikan API dicoba sebagai fallback.
+   * 4. Kalau Jikan juga gagal, katalog contoh tetap dipakai dan banner jujur
+   *    menjelaskan penyebabnya.
    */
   async function loadInitialPage() {
     if (state.isLoading) return;
@@ -1134,6 +1422,7 @@
     state.pendingPage = FIRST_PAGE;
     state.liveStatus = 'pending';
     state.liveError = null;
+    state.apiError = null;
 
     setBusy(true);
     state.statusMode = 'loading';
@@ -1159,62 +1448,96 @@
         renderDataSourceNotice();
       }
 
-      await waitForRequestGap();
+      let apiLoaded = false;
 
-      const result = await requestAnimePage(FIRST_PAGE);
+      try {
+        const apiResult = await requestFlipplayCatalog();
 
-      // Data live menggantikan katalog contoh; daftar tidak digabung supaya
-      // kartu contoh dan kartu live tidak tercampur atau terduplikasi.
-      state.animeList = result.items;
-      state.currentPage = result.page;
-      state.hasNextPage = result.hasNextPage;
-      state.dataSource = 'live';
-      state.liveStatus = 'live';
-      state.liveError = null;
-      state.statusMode = 'idle';
+        state.animeList = apiResult.items;
+        state.currentPage = FIRST_PAGE;
+        state.hasNextPage = false;
+        state.dataSource = 'api';
+        state.liveStatus = 'live';
+        state.liveError = null;
+        state.apiError = null;
+        state.statusMode = 'idle';
 
-      applyFilters();
+        applyFilters();
+        apiLoaded = true;
 
-      console.info(
-        `[FlipPlay] ${state.animeList.length} anime berhasil dimuat dari Jikan.`
-      );
-    } catch (error) {
-      if (error instanceof ApiError && error.kind === 'cancelled') {
-        console.warn('[FlipPlay] Permintaan dibatalkan.');
-        state.liveStatus = 'idle';
-      } else {
-        console.error('[FlipPlay] Gagal memuat Jikan API:', error);
+        console.info(
+          `[FlipPlay] ${state.animeList.length} media berhasil dimuat dari API FlipPlay.`
+        );
+      } catch (error) {
+        state.apiError = error;
+        console.warn(
+          '[FlipPlay] API FlipPlay tidak tersedia, mencoba Jikan API:',
+          error
+        );
+      }
 
-        state.liveError = error;
-        state.liveStatus = 'failed';
+      if (!apiLoaded) {
+        await waitForRequestGap();
 
-        retryAction = loadInitialPage;
+        try {
+          const result = await requestAnimePage(FIRST_PAGE);
 
-        if (fallbackResult) {
-          // Katalog contoh lokal tetap dipakai. Banner sumber data yang
-          // menjelaskan kegagalan live (lengkap dengan tombol Coba lagi),
-          // sehingga panel status tetap bisa menampilkan pesan "tidak ada
-          // hasil yang cocok" ketika filter menyaring semua kartu.
+          // Data live menggantikan katalog contoh; daftar tidak digabung supaya
+          // kartu contoh dan kartu live tidak tercampur atau terduplikasi.
+          state.animeList = result.items;
+          state.currentPage = result.page;
+          state.hasNextPage = result.hasNextPage;
+          state.dataSource = 'jikan';
+          state.liveStatus = 'live';
+          state.liveError = null;
           state.statusMode = 'idle';
+
           applyFilters();
-        } else {
-          // Tidak ada data sama sekali: tampilkan panel error apa adanya.
-          state.statusMode = 'error';
 
-          renderError(
-            describeError(error),
-            'Katalog awal gagal dimuat.'
+          console.info(
+            `[FlipPlay] ${state.animeList.length} anime berhasil dimuat dari Jikan.`
           );
+        } catch (jikanError) {
+          if (jikanError instanceof ApiError && jikanError.kind === 'cancelled') {
+            console.warn('[FlipPlay] Permintaan dibatalkan.');
+            state.liveStatus = 'idle';
+          } else {
+            console.error('[FlipPlay] Gagal memuat Jikan API:', jikanError);
 
-          if (fallbackError) {
-            const note = document.createElement('p');
-            note.className =
-              'mt-3 rounded-xl border border-ink/15 bg-white/70 px-4 py-3 text-sm text-ink/80';
-            note.textContent =
-              `Katalog contoh lokal juga gagal dimuat (${describeErrorBriefly(fallbackError)}). ` +
-              'Jalankan aplikasi lewat server lokal (npm start) agar berkas cadangan bisa dibaca.';
+            state.liveError = jikanError;
+            state.liveStatus = 'failed';
 
-            els.status.appendChild(note);
+            retryAction = loadInitialPage;
+
+            if (fallbackResult) {
+              // Katalog contoh lokal tetap dipakai. Banner sumber data yang
+              // menjelaskan kegagalan live (lengkap dengan tombol Coba lagi),
+              // sehingga panel status tetap bisa menampilkan pesan "tidak ada
+              // hasil yang cocok" ketika filter menyaring semua kartu.
+              state.statusMode = 'idle';
+              applyFilters();
+            } else {
+              // Tidak ada data sama sekali: tampilkan panel error apa adanya.
+              state.statusMode = 'error';
+
+              renderError(
+                describeError(jikanError),
+                'Katalog awal gagal dimuat.'
+              );
+
+              appendApiErrorNote();
+
+              if (fallbackError) {
+                const note = document.createElement('p');
+                note.className =
+                  'mt-3 rounded-xl border border-ink/15 bg-white/70 px-4 py-3 text-sm text-ink/80';
+                note.textContent =
+                  `Katalog contoh lokal juga gagal dimuat (${describeErrorBriefly(fallbackError)}). ` +
+                  'Jalankan aplikasi lewat server lokal (npm start) agar berkas cadangan bisa dibaca.';
+
+                els.status.appendChild(note);
+              }
+            }
           }
         }
       }
@@ -1227,14 +1550,31 @@
       updateLoadMoreButton();
       updateLoadMoreNote();
       renderDataSourceNotice();
+
+      if (pendingCatalogRefresh) {
+        pendingCatalogRefresh = false;
+        loadInitialPage();
+      }
     }
+  }
+
+  function requestCatalogRefresh() {
+    if (!els) return;
+
+    if (state.isLoading) {
+      pendingCatalogRefresh = true;
+      return;
+    }
+
+    pendingCatalogRefresh = false;
+    loadInitialPage();
   }
 
   async function loadNextPage() {
     if (
       state.isLoading ||
       !state.hasNextPage ||
-      state.dataSource !== 'live'
+      state.dataSource !== 'jikan'
     ) {
       return;
     }
@@ -1512,7 +1852,259 @@
   }
 
   // =========================================================
-  // 12. INISIALISASI
+  // 12. DETAIL MEDIA API
+  // =========================================================
+
+  function emitWindowEvent(name, detail) {
+    if (typeof window.dispatchEvent !== 'function') return;
+
+    try {
+      const event = typeof window.CustomEvent === 'function'
+        ? new window.CustomEvent(name, { detail })
+        : null;
+
+      if (event) {
+        window.dispatchEvent(event);
+      } else if (document.createEvent) {
+        const fallbackEvent = document.createEvent('CustomEvent');
+        fallbackEvent.initCustomEvent(name, false, false, detail);
+        window.dispatchEvent(fallbackEvent);
+      }
+    } catch (error) {
+      // Event antarmodul bersifat pelengkap alur katalog/detail.
+    }
+  }
+
+  function isDetailOpen() {
+    return Boolean(detailModal) &&
+      !detailModal.dialog.classList.contains('hidden');
+  }
+
+  function setDetailOpen(open) {
+    if (!detailModal) return;
+
+    detailModal.dialog.classList.toggle('hidden', !open);
+    detailModal.dialog.classList.toggle('flex', open);
+  }
+
+  function renderDetailLoading() {
+    if (!detailModal) return;
+
+    detailModal.body.textContent = '';
+
+    const text = document.createElement('p');
+    text.className = 'text-sm leading-relaxed text-ink/70';
+    text.textContent = 'Memuat detail media…';
+    detailModal.body.appendChild(text);
+  }
+
+  function renderDetailError(message, mediaId) {
+    if (!detailModal) return;
+
+    detailModal.body.textContent = '';
+
+    const panel = document.createElement('div');
+    panel.className =
+      'rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800';
+
+    const text = document.createElement('p');
+    text.textContent = message;
+    panel.appendChild(text);
+
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className =
+      'mt-3 rounded-xl bg-red-900 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-900';
+    retry.textContent = 'Coba lagi';
+    retry.addEventListener('click', () => {
+      openMediaDetail(mediaId);
+    });
+    panel.appendChild(retry);
+
+    detailModal.body.appendChild(panel);
+  }
+
+  function renderDetailMedia(rawMedia, requestedMediaId) {
+    if (!detailModal) return;
+
+    const media = normalizeFlipplayMedia(rawMedia);
+    const users = Array.isArray(rawMedia && rawMedia.users)
+      ? rawMedia.users
+          .map((user) => toTextOrNull(user && user.name))
+          .filter((name) => name !== null)
+      : [];
+
+    detailModal.body.textContent = '';
+
+    const title = document.createElement('h3');
+    title.className = 'font-display text-lg font-bold text-ink';
+    title.textContent = media.title;
+    detailModal.body.appendChild(title);
+
+    if (media.title_english) {
+      const subtitle = document.createElement('p');
+      subtitle.className = 'mt-1 text-sm text-ink/70';
+      subtitle.textContent = media.title_english;
+      detailModal.body.appendChild(subtitle);
+    }
+
+    const meta = document.createElement('p');
+    meta.className = 'mt-3 text-sm leading-relaxed text-ink/80';
+
+    const scoreText = media.score === null
+      ? 'Skor belum tersedia'
+      : `Skor: ${media.score.toLocaleString('id-ID')}`;
+    const episodeText = media.episodes === null
+      ? 'Episode belum tersedia'
+      : `Episode: ${media.episodes}`;
+    const statusText = media.status || 'Status belum tersedia';
+
+    meta.textContent = `${scoreText} · ${episodeText} · ${statusText}`;
+    detailModal.body.appendChild(meta);
+
+    if (media.genres.length > 0) {
+      const genres = document.createElement('ul');
+      genres.className = 'mt-3 flex flex-wrap gap-1.5';
+
+      media.genres.forEach((genre) => {
+        const item = document.createElement('li');
+        item.className =
+          'rounded-full border border-ink/15 px-2 py-1 text-xs font-medium text-ink/80';
+        item.textContent = genre;
+        genres.appendChild(item);
+      });
+
+      detailModal.body.appendChild(genres);
+    }
+
+    const synopsis = document.createElement('p');
+    synopsis.className = 'mt-4 text-sm leading-relaxed text-ink/80';
+    synopsis.textContent = media.synopsis || 'Sinopsis belum tersedia.';
+    detailModal.body.appendChild(synopsis);
+
+    const collection = document.createElement('p');
+    collection.className =
+      'mt-4 rounded-xl border border-ink/15 bg-white/70 px-4 py-3 text-sm text-ink/80';
+
+    if (users.length > 0) {
+      collection.textContent =
+        `Koleksi (${users.length}): ${users.join(', ')}`;
+    } else {
+      collection.textContent =
+        'Belum ada pengguna yang menambahkan media ini ke koleksi.';
+    }
+
+    detailModal.body.appendChild(collection);
+
+    const resolvedId = media.api_id !== null
+      ? media.api_id
+      : toNumberOrNull(requestedMediaId);
+    emitWindowEvent('flipplay:detail-rendered', {
+      mediaId: resolvedId,
+      title: media.title
+    });
+  }
+
+  async function openMediaDetail(mediaId, trigger) {
+    if (!detailModal || mediaId === null || mediaId === undefined) return;
+
+    if (trigger) detailTrigger = trigger;
+
+    const requestSeq = ++detailRequestSeq;
+
+    setDetailOpen(true);
+    renderDetailLoading();
+    emitWindowEvent('flipplay:detail-loading', {
+      mediaId: toNumberOrNull(mediaId)
+    });
+
+    if (detailModal.close) detailModal.close.focus();
+
+    try {
+      const api = getFlipplayApiClient();
+
+      if (!api) {
+        throw new ApiError('api-unavailable', null, null);
+      }
+
+      let payload;
+
+      try {
+        payload = await api.get(
+          `${MEDIA_ENDPOINT}/${encodeURIComponent(String(mediaId))}`
+        );
+      } catch (error) {
+        throw convertApiClientError(error);
+      }
+
+      if (requestSeq !== detailRequestSeq || !isDetailOpen()) return;
+
+      if (!payload || !payload.data || typeof payload.data !== 'object') {
+        throw new ApiError('api-shape', null, null);
+      }
+
+      renderDetailMedia(payload.data, mediaId);
+    } catch (error) {
+      if (requestSeq !== detailRequestSeq) return;
+
+      renderDetailError(describeApiError(error), mediaId);
+    }
+  }
+
+  function closeMediaDetail() {
+    if (!detailModal) return;
+
+    detailRequestSeq += 1;
+    setDetailOpen(false);
+    emitWindowEvent('flipplay:detail-closed', { mediaId: null });
+
+    if (detailTrigger && typeof detailTrigger.focus === 'function') {
+      detailTrigger.focus();
+    }
+  }
+
+  function initMediaDetail() {
+    const dialog = document.getElementById('media-detail-dialog');
+    const title = document.getElementById('media-detail-title');
+    const body = document.getElementById('media-detail-body');
+    const close = document.getElementById('media-detail-close');
+
+    if (!dialog || !body) {
+      console.warn('[FlipPlay] Dialog detail media tidak ditemukan.');
+      return;
+    }
+
+    detailModal = { dialog, title, body, close };
+
+    if (close) {
+      close.addEventListener('click', closeMediaDetail);
+    }
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeMediaDetail();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isDetailOpen()) {
+        closeMediaDetail();
+      }
+    });
+
+    window.addEventListener('flipplay:open-media-detail', (event) => {
+      const detail = event && event.detail && typeof event.detail === 'object'
+        ? event.detail
+        : {};
+      const mediaId = toNumberOrNull(detail.mediaId);
+
+      if (mediaId === null) return;
+      openMediaDetail(mediaId, detail.trigger || null);
+    });
+
+    window.addEventListener('flipplay:catalog-refresh-requested', requestCatalogRefresh);
+  }
+
+  // =========================================================
+  // 13. INISIALISASI
   // =========================================================
 
   function init() {
@@ -1564,6 +2156,7 @@
 
     initMobileMenu();
     initContactForm();
+    initMediaDetail();
 
     setBusy(false);
     updateSearchResetState();

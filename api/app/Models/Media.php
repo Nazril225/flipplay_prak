@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Database\Factories\MediaFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\Storage;
 
 class Media extends Model
 {
@@ -20,6 +23,7 @@ class Media extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'user_id',
         'title',
         'type',
         'genres',
@@ -30,6 +34,7 @@ class Media extends Model
         'score',
         'synopsis',
         'poster_url',
+        'file_path',
     ];
 
     /**
@@ -45,6 +50,26 @@ class Media extends Model
             'episodes' => 'integer',
             'score' => 'float',
         ];
+    }
+
+    /**
+     * The creator who owns this media.
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Get the public URL for the uploaded media file.
+     */
+    protected function fileUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => $this->file_path !== null
+                ? Storage::disk('public')->url($this->file_path)
+                : null,
+        );
     }
 
     /**
