@@ -101,6 +101,19 @@ class CreatorMediaApiTest extends TestCase
         ]);
     }
 
+    public function test_store_rejects_duplicate_title(): void
+    {
+        $creator = User::factory()->creator()->create();
+        Media::factory()->create(['title' => 'Karya Creator']);
+
+        $this->withToken($this->tokenFor($creator))
+            ->postJson('/api/creator/media', $this->validPayload())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('title');
+
+        $this->assertDatabaseCount('media', 1);
+    }
+
     public function test_store_rejects_regular_user(): void
     {
         $user = User::factory()->create();

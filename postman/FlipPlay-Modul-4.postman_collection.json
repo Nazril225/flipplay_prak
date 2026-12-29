@@ -2,10 +2,91 @@
   "info": {
     "_postman_id": "121C1BA4-DD95-4342-9733-6AABF6589B79",
     "name": "FlipPlay Modul 4",
-    "description": "Koleksi pengujian REST API FlipPlay Modul 4 (Laravel 12 + SQLite). Jalankan folder secara berurutan: Media, Users, User Collection, lalu Negative Tests. Happy path membuat media sementara lalu menghapusnya kembali sehingga data development tidak berubah.",
+    "description": "Koleksi pengujian REST API FlipPlay Modul 4 (Laravel 12 + SQLite + JWT). Jalankan folder secara berurutan: Auth, Media, Users, User Collection, lalu Negative Tests. Folder Auth login sebagai creator demo dari seeder dan menyimpan access_token ke environment. Request publik memakai noauth; request mutasi media dan koleksi memakai Bearer token. Happy path membuat media sementara lalu menghapusnya kembali sehingga data development tidak berubah.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "Auth",
+      "description": "Login untuk memperoleh JWT. Request publik berikutnya tetap memakai noauth; request yang dilindungi memakai Bearer {{access_token}}.",
+      "item": [
+        {
+          "name": "Login Creator (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('Response berisi access_token dan user creator', function () {",
+                  "    pm.expect(body.message).to.eql('Login berhasil.');",
+                  "    pm.expect(body.data).to.have.property('access_token');",
+                  "    pm.expect(body.data.access_token).to.be.a('string');",
+                  "    pm.expect(body.data.access_token.length).to.be.above(0);",
+                  "    pm.expect(body.data.token_type).to.eql('Bearer');",
+                  "    pm.expect(body.data.user.role).to.eql('creator');",
+                  "    pm.expect(body.data.user).to.not.have.property('password');",
+                  "});",
+                  "",
+                  "pm.test('menyimpan access_token dan creatorUserId ke environment', function () {",
+                  "    pm.environment.set('access_token', body.data.access_token);",
+                  "    pm.collectionVariables.set('access_token', body.data.access_token);",
+                  "    pm.environment.set('creatorUserId', body.data.user.id);",
+                  "    pm.collectionVariables.set('creatorUserId', body.data.user.id);",
+                  "    pm.expect(pm.environment.get('access_token')).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{creatorEmail}}\",\n  \"password\": \"{{creatorPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Login sebagai creator demo dari UserSeeder (creator@flipplay.test) untuk memperoleh JWT. access_token disimpan otomatis ke environment."
+          }
+        }
+      ]
+    },
     {
       "name": "Media",
       "description": "Happy path untuk endpoint media: daftar, detail, tambah, dan ubah media.",
@@ -83,7 +164,17 @@
                 "media"
               ]
             },
-            "description": "Mengambil seluruh media. Script menyimpan mediaId dan collectionMediaId untuk request berikutnya."
+            "description": "Mengambil seluruh media. Script menyimpan mediaId dan collectionMediaId untuk request berikutnya.",
+            "auth": {
+              "type": "noauth"
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -138,12 +229,33 @@
                 "{{mediaId}}"
               ]
             },
-            "description": "Mengambil detail media berdasarkan mediaId hasil request daftar media."
+            "description": "Mengambil detail media berdasarkan mediaId hasil request daftar media.",
+            "auth": {
+              "type": "noauth"
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
           "name": "POST Media Baru",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const title = 'Media Uji Postman ' + Date.now() + '-' + Math.floor(Math.random() * 1000);",
+                  "pm.environment.set('mediaTestTitle', title);",
+                  "pm.collectionVariables.set('mediaTestTitle', title);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -157,7 +269,7 @@
                   "",
                   "pm.test('media baru memiliki ID dan data yang benar', function () {",
                   "    pm.expect(body.data).to.have.property('id');",
-                  "    pm.expect(body.data.title).to.eql('Media Uji Postman');",
+                  "    pm.expect(body.data.title).to.eql(pm.environment.get('mediaTestTitle'));",
                   "    pm.expect(body.data.type).to.eql('anime');",
                   "    pm.expect(body.data.genres).to.eql(['Action', 'Adventure']);",
                   "});",
@@ -196,13 +308,35 @@
             "description": "Membuat media sementara. ID hasil POST disimpan ke createdMediaId.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Media Uji Postman\",\n  \"type\": \"anime\",\n  \"genres\": [\n    \"Action\",\n    \"Adventure\"\n  ],\n  \"status\": \"Finished Airing\",\n  \"release_year\": 2024,\n  \"episodes\": 12,\n  \"studio\": \"Studio Postman\",\n  \"score\": 8.4,\n  \"synopsis\": \"Media sementara untuk pengujian Postman.\",\n  \"poster_url\": \"https://example.com/media-uji-postman.jpg\"\n}",
+              "raw": "{\n  \"title\": \"{{mediaTestTitle}}\",\n  \"type\": \"anime\",\n  \"genres\": [\n    \"Action\",\n    \"Adventure\"\n  ],\n  \"status\": \"Finished Airing\",\n  \"release_year\": 2024,\n  \"episodes\": 12,\n  \"studio\": \"Studio Postman\",\n  \"score\": 8.4,\n  \"synopsis\": \"Media sementara untuk pengujian Postman.\",\n  \"poster_url\": \"https://example.com/media-uji-postman.jpg\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -225,7 +359,7 @@
                   "});",
                   "",
                   "pm.test('field lain tidak berubah (PATCH parsial)', function () {",
-                  "    pm.expect(body.data.title).to.eql('Media Uji Postman');",
+                  "    pm.expect(body.data.title).to.eql(pm.environment.get('mediaTestTitle'));",
                   "    pm.expect(body.data.studio).to.eql('Studio Postman');",
                   "});"
                 ]
@@ -264,7 +398,29 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         }
       ]
@@ -292,22 +448,31 @@
                   "    pm.expect(body.data.length).to.be.at.least(2);",
                   "});",
                   "",
-                  "pm.test('setiap user memiliki field aman', function () {",
+                  "pm.test('setiap user tidak mengekspos email dan field sensitif', function () {",
                   "    body.data.forEach(function (user) {",
                   "        pm.expect(user).to.have.property('id');",
                   "        pm.expect(user).to.have.property('name');",
+                  "        pm.expect(user).to.have.property('role');",
                   "        pm.expect(user).to.have.property('media_collection_count');",
+                  "        pm.expect(user).to.not.have.property('email');",
                   "        pm.expect(user).to.not.have.property('password');",
                   "        pm.expect(user).to.not.have.property('remember_token');",
                   "        pm.expect(user).to.not.have.property('media_collection');",
                   "    });",
                   "});",
                   "",
-                  "pm.test('menyimpan userId dan secondUserId', function () {",
-                  "    pm.collectionVariables.set('userId', body.data[0].id);",
-                  "    pm.environment.set('userId', body.data[0].id);",
-                  "    pm.collectionVariables.set('secondUserId', body.data[1].id);",
-                  "    pm.environment.set('secondUserId', body.data[1].id);",
+                  "pm.test('menyimpan userId creator dan secondUserId user lain', function () {",
+                  "    const creatorId = pm.environment.get('creatorUserId');",
+                  "    const current = body.data.find(function (user) { return String(user.id) === String(creatorId); })",
+                  "        || body.data.find(function (user) { return user.role === 'creator'; })",
+                  "        || body.data[0];",
+                  "    const other = body.data.find(function (user) { return String(user.id) !== String(current.id); });",
+                  "    pm.expect(current).to.not.be.undefined;",
+                  "    pm.expect(other).to.not.be.undefined;",
+                  "    pm.collectionVariables.set('userId', current.id);",
+                  "    pm.environment.set('userId', current.id);",
+                  "    pm.collectionVariables.set('secondUserId', other.id);",
+                  "    pm.environment.set('secondUserId', other.id);",
                   "});"
                 ]
               }
@@ -331,7 +496,17 @@
                 "users"
               ]
             },
-            "description": "Mengambil daftar user. Script menyimpan userId dan secondUserId."
+            "description": "Mengambil daftar user. Script menyimpan userId dan secondUserId.",
+            "auth": {
+              "type": "noauth"
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -359,7 +534,8 @@
                   "    pm.expect(body.data).to.have.property('media_collection_count');",
                   "});",
                   "",
-                  "pm.test('tidak menampilkan field sensitif', function () {",
+                  "pm.test('tidak menampilkan email atau field sensitif', function () {",
+                  "    pm.expect(body.data).to.not.have.property('email');",
                   "    pm.expect(body.data).to.not.have.property('password');",
                   "    pm.expect(body.data).to.not.have.property('remember_token');",
                   "});"
@@ -386,7 +562,17 @@
                 "{{userId}}"
               ]
             },
-            "description": "Mengambil detail user beserta koleksi media yang dimuat."
+            "description": "Mengambil detail user beserta koleksi media yang dimuat.",
+            "auth": {
+              "type": "noauth"
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         }
       ]
@@ -426,19 +612,41 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{secondUserId}}/collection/{{createdMediaId}}",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/collection/{{createdMediaId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "users",
-                "{{secondUserId}}",
+                "{{userId}}",
                 "collection",
                 "{{createdMediaId}}"
               ]
             },
-            "description": "Menambahkan media uji ke koleksi user kedua. Media uji dipakai agar pasangan user-media pasti belum ada."
+            "description": "Menambahkan media uji ke koleksi user kedua. Media uji dipakai agar pasangan user-media pasti belum ada.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -469,19 +677,36 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{secondUserId}}/collection/{{createdMediaId}}",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/collection/{{createdMediaId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "users",
-                "{{secondUserId}}",
+                "{{userId}}",
                 "collection",
                 "{{createdMediaId}}"
               ]
             },
-            "description": "Menghapus media uji dari koleksi user kedua."
+            "description": "Menghapus media uji dari koleksi user kedua.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -522,7 +747,24 @@
                 "{{createdMediaId}}"
               ]
             },
-            "description": "Menghapus media yang dibuat pada request POST Media Baru agar database development bersih kembali."
+            "description": "Menghapus media yang dibuat pada request POST Media Baru agar database development bersih kembali.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         }
       ]
@@ -584,7 +826,29 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -641,7 +905,29 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -696,7 +982,29 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -737,7 +1045,17 @@
                 "999999"
               ]
             },
-            "description": "ID media yang tidak ada harus menghasilkan 404."
+            "description": "ID media yang tidak ada harus menghasilkan 404.",
+            "auth": {
+              "type": "noauth"
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -778,7 +1096,17 @@
                 "999999"
               ]
             },
-            "description": "ID user yang tidak ada harus menghasilkan 404."
+            "description": "ID user yang tidak ada harus menghasilkan 404.",
+            "auth": {
+              "type": "noauth"
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -821,7 +1149,29 @@
                 "{{collectionMediaId}}"
               ]
             },
-            "description": "User tidak ditemukan harus menghasilkan 404."
+            "description": "User tidak ditemukan harus menghasilkan 404.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -864,7 +1214,29 @@
                 "999999"
               ]
             },
-            "description": "Media tidak ditemukan harus menghasilkan 404."
+            "description": "Media tidak ditemukan harus menghasilkan 404.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -910,7 +1282,29 @@
                 "{{collectionMediaId}}"
               ]
             },
-            "description": "Permintaan pertama untuk pasangan user-media yang belum ada harus berhasil dengan 201."
+            "description": "Permintaan pertama untuk pasangan user-media yang belum ada harus berhasil dengan 201.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -953,7 +1347,29 @@
                 "{{collectionMediaId}}"
               ]
             },
-            "description": "Permintaan kedua untuk pasangan yang sama harus menghasilkan 409 dengan pesan duplikasi."
+            "description": "Permintaan kedua untuk pasangan yang sama harus menghasilkan 409 dengan pesan duplikasi.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -996,7 +1412,24 @@
                 "{{collectionMediaId}}"
               ]
             },
-            "description": "Membersihkan pasangan user-media yang dipakai pada skenario duplikasi."
+            "description": "Membersihkan pasangan user-media yang dipakai pada skenario duplikasi.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
           }
         },
         {
@@ -1027,6 +1460,114 @@
               }
             ],
             "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/collection/{{collectionMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}",
+                "collection",
+                "{{collectionMediaId}}"
+              ]
+            },
+            "description": "Menghapus media yang tidak ada di koleksi user harus menghasilkan 404.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "headers": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
+          }
+        },
+        {
+          "name": "POST Koleksi - Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('pesan autentikasi konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Silakan login terlebih dahulu.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/collection/{{collectionMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}",
+                "collection",
+                "{{collectionMediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 401 Unauthorized. Request koleksi tanpa Bearer token harus ditolak."
+          }
+        },
+        {
+          "name": "POST Koleksi - User Lain (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('pesan otorisasi konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Anda tidak memiliki izin untuk melakukan aksi ini.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
               "raw": "{{baseUrl}}/api/users/{{secondUserId}}/collection/{{collectionMediaId}}",
               "host": [
                 "{{baseUrl}}"
@@ -1039,7 +1580,17 @@
                 "{{collectionMediaId}}"
               ]
             },
-            "description": "Menghapus media yang tidak ada di koleksi user harus menghasilkan 404."
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 403 Forbidden. Creator yang login tidak boleh mengubah koleksi user lain."
           }
         }
       ]
@@ -1068,6 +1619,41 @@
     },
     {
       "key": "createdMediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "creatorUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "creatorEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "creatorPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mediaTestTitle",
       "value": "",
       "type": "string"
     }

@@ -83,6 +83,27 @@ class MediaApiTest extends TestCase
             ->assertJsonPath('data.users.0.id', $user->id);
     }
 
+    public function test_show_media_does_not_expose_users_email(): void
+    {
+        $media = Media::factory()->create(['title' => 'Media Publik']);
+        $user = User::factory()->create([
+            'name' => 'Kolektor Publik',
+            'email' => 'rahasia@example.com',
+        ]);
+        $media->users()->attach($user->id);
+
+        $response = $this->getJson("/api/media/{$media->id}");
+
+        $response->assertOk()
+            ->assertJsonPath('data.users.0.id', $user->id)
+            ->assertJsonPath('data.users.0.name', 'Kolektor Publik');
+
+        $publicUser = $response->json('data.users.0');
+        $this->assertArrayNotHasKey('email', $publicUser);
+        $this->assertArrayNotHasKey('password', $publicUser);
+        $this->assertArrayNotHasKey('remember_token', $publicUser);
+    }
+
     public function test_store_creates_media(): void
     {
         $creator = User::factory()->creator()->create();
@@ -111,6 +132,20 @@ class MediaApiTest extends TestCase
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrors('title');
+    }
+
+    public function test_store_rejects_duplicate_title(): void
+    {
+        $creator = User::factory()->creator()->create();
+        Media::factory()->create(['title' => 'Judul Duplikat']);
+
+        $response = $this->withToken($this->tokenFor($creator))
+            ->postJson('/api/media', $this->validPayload(['title' => 'Judul Duplikat']));
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('title');
+
+        $this->assertDatabaseCount('media', 1);
     }
 
     public function test_store_rejects_missing_required_fields(): void
@@ -183,6 +218,56 @@ class MediaApiTest extends TestCase
         $this->assertDatabaseHas('media', [
             'id' => $media->id,
             'title' => 'Judul Baru',
+            'status' => 'Finished Airing',
+        ]);
+    }
+
+    public function test_update_rejects_duplicate_title(): void
+    {
+        $creator = User::factory()->creator()->create();
+        Media::factory()->create(['title' => 'Judul Sudah Ada']);
+        $media = Media::factory()->forCreator($creator)->create([
+            'title' => 'Judul Sendiri',
+            'status' => 'Currently Airing',
+        ]);
+
+        $response = $this->withToken($this->tokenFor($creator))
+            ->patchJson("/api/media/{$media->id}", [
+                'title' => 'Judul Sudah Ada',
+                'status' => 'Finished Airing',
+            ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('title');
+
+        $this->assertDatabaseHas('media', [
+            'id' => $media->id,
+            'title' => 'Judul Sendiri',
+            'status' => 'Currently Airing',
+        ]);
+    }
+
+    public function test_update_allows_keeping_its_own_title(): void
+    {
+        $creator = User::factory()->creator()->create();
+        $media = Media::factory()->forCreator($creator)->create([
+            'title' => 'Judul Tetap',
+            'status' => 'Currently Airing',
+        ]);
+
+        $response = $this->withToken($this->tokenFor($creator))
+            ->patchJson("/api/media/{$media->id}", [
+                'title' => 'Judul Tetap',
+                'status' => 'Finished Airing',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.title', 'Judul Tetap')
+            ->assertJsonPath('data.status', 'Finished Airing');
+
+        $this->assertDatabaseHas('media', [
+            'id' => $media->id,
+            'title' => 'Judul Tetap',
             'status' => 'Finished Airing',
         ]);
     }

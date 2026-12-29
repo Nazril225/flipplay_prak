@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMediaRequest extends FormRequest
 {
@@ -22,7 +23,7 @@ class StoreMediaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255', Rule::unique('media', 'title')],
             'type' => ['required', 'string', 'in:anime,manga,drama,light_novel'],
             'genres' => ['required', 'array', 'min:1'],
             'genres.*' => ['string', 'max:50', 'distinct'],
@@ -33,6 +34,7 @@ class StoreMediaRequest extends FormRequest
             'score' => ['nullable', 'numeric', 'between:0,10'],
             'synopsis' => ['nullable', 'string'],
             'poster_url' => ['nullable', 'string', 'max:2048'],
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 }

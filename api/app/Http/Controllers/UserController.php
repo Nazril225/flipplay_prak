@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\UserSummaryResource;
 use App\Models\User;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -18,16 +18,16 @@ class UserController extends Controller
             ->orderBy('name')
             ->get();
 
-        return UserResource::collection($users);
+        return UserSummaryResource::collection($users);
     }
 
     /**
      * Display the specified user with their media collection.
      */
-    public function show(User $user): UserResource
+    public function show(User $user): UserSummaryResource
     {
         $user->load('mediaCollection')->loadCount('mediaCollection');
 
-        return new UserResource($user);
+        return new UserSummaryResource($user);
     }
 }

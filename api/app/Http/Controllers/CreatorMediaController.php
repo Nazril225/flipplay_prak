@@ -11,6 +11,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class CreatorMediaController extends Controller
 {
@@ -37,10 +40,33 @@ class CreatorMediaController extends Controller
     {
         Gate::authorize('create', Media::class);
 
-        $media = Media::create([
-            ...$request->validated(),
-            'user_id' => $request->user('api')->getKey(),
-        ]);
+        $data = $request->validated();
+        unset($data['cover']);
+
+        $filePath = null;
+
+        if ($request->hasFile('cover')) {
+            $filePath = $request->file('cover')->store('covers', 'public');
+
+            if ($filePath === false) {
+                throw new RuntimeException('Gagal menyimpan cover media.');
+            }
+
+            $data['file_path'] = $filePath;
+        }
+
+        try {
+            $media = Media::create([
+                ...$data,
+                'user_id' => $request->user('api')->getKey(),
+            ]);
+        } catch (Throwable $exception) {
+            if ($filePath !== null) {
+                Storage::disk('public')->delete($filePath);
+            }
+
+            throw $exception;
+        }
 
         $media->loadCount('users');
 
@@ -68,7 +94,41 @@ class CreatorMediaController extends Controller
     {
         Gate::authorize('update', $media);
 
-        $media->update($request->validated());
+        $data = $request->validated();
+        unset($data['cover']);
+
+        $oldFilePath = $media->file_path;
+        $newFilePath = null;
+
+        if ($request->hasFile('cover')) {
+            $newFilePath = $request->file('cover')->store('covers', 'public');
+
+            if ($newFilePath === false) {
+                throw new RuntimeException('Gagal menyimpan cover media.');
+            }
+
+            $data['file_path'] = $newFilePath;
+        }
+
+        try {
+            $media->update($data);
+        } catch (Throwable $exception) {
+            if ($newFilePath !== null) {
+                Storage::disk('public')->delete($newFilePath);
+            }
+
+            throw $exception;
+        }
+
+        if (
+            $newFilePath !== null
+            && $oldFilePath !== null
+            && $oldFilePath !== ''
+            && $oldFilePath !== $newFilePath
+        ) {
+            Storage::disk('public')->delete($oldFilePath);
+        }
+
         $media->loadCount('users');
 
         return new MediaResource($media);
@@ -81,7 +141,13 @@ class CreatorMediaController extends Controller
     {
         Gate::authorize('delete', $media);
 
+        $filePath = $media->file_path;
+
         $media->delete();
+
+        if ($filePath !== null && $filePath !== '') {
+            Storage::disk('public')->delete($filePath);
+        }
 
         return response()->noContent();
     }

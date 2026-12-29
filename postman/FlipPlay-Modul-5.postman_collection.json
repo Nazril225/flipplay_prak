@@ -1,0 +1,1975 @@
+{
+  "info": {
+    "_postman_id": "8A0E6D6B-6C7E-4A5E-9F2B-1A2B3C4D5E6F",
+    "name": "FlipPlay Modul 5",
+    "description": "Koleksi pengujian REST API FlipPlay Modul 5 (JWT, role, otorisasi, Creator Studio, upload cover). Jalankan folder secara berurutan: Publik, Auth, Role & Otorisasi, Creator Studio CRUD, Upload Cover, Logout. Koleksi memakai environment FlipPlay Local dan kredensial demo dari UserSeeder; access_token disimpan otomatis ke environment. Request publik memakai noauth, request terproteksi memakai Bearer token. Folder Upload Cover membutuhkan php artisan storage:link dan file fixture postman/fixtures/cover.png.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Publik",
+      "description": "Endpoint publik yang tidak membutuhkan Bearer token. Request di folder ini memakai noauth untuk memastikan token tidak dikirim.",
+      "item": [
+        {
+          "name": "GET Daftar Media Publik (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('data media berupa array dan tidak kosong', function () {",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "    pm.expect(body.data.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('setiap media memiliki field penting', function () {",
+                  "    body.data.forEach(function (item) {",
+                  "        pm.expect(item).to.have.property('id');",
+                  "        pm.expect(item).to.have.property('title');",
+                  "        pm.expect(item).to.have.property('type');",
+                  "        pm.expect(item.genres).to.be.an('array');",
+                  "        pm.expect(item).to.have.property('status');",
+                  "        pm.expect(item).to.have.property('release_year');",
+                  "        pm.expect(item).to.have.property('users_count');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('menyimpan mediaId dan collectionMediaId', function () {",
+                  "    const first = body.data[0];",
+                  "    const candidate = body.data.find(function (item) { return item.title === 'Jujutsu Kaisen'; })",
+                  "        || body.data.find(function (item) { return item.users_count === 0; })",
+                  "        || first;",
+                  "    pm.collectionVariables.set('mediaId', first.id);",
+                  "    pm.environment.set('mediaId', first.id);",
+                  "    pm.collectionVariables.set('collectionMediaId', candidate.id);",
+                  "    pm.environment.set('collectionMediaId', candidate.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Endpoint publik; request ini memakai noauth sehingga tidak mengirim Bearer token."
+          }
+        },
+        {
+          "name": "GET Detail Media Publik (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expectedId = pm.environment.get('mediaId') || pm.collectionVariables.get('mediaId');",
+                  "",
+                  "pm.test('ID media sesuai mediaId', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(expectedId));",
+                  "});",
+                  "",
+                  "pm.test('relasi users tidak mengekspos email atau field sensitif', function () {",
+                  "    pm.expect(body.data.users).to.be.an('array');",
+                  "    pm.expect(body.data).to.have.property('users_count');",
+                  "    body.data.users.forEach(function (user) {",
+                  "        pm.expect(user).to.not.have.property('email');",
+                  "        pm.expect(user).to.not.have.property('password');",
+                  "        pm.expect(user).to.not.have.property('remember_token');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media/{{mediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "{{mediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Endpoint publik tanpa token; email user pada relasi users tidak boleh tampil."
+          }
+        },
+        {
+          "name": "GET Daftar User Publik (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('data user berupa array minimal 2 user', function () {",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "    pm.expect(body.data.length).to.be.at.least(2);",
+                  "});",
+                  "",
+                  "pm.test('setiap user tidak mengekspos email dan field sensitif', function () {",
+                  "    body.data.forEach(function (user) {",
+                  "        pm.expect(user).to.have.property('id');",
+                  "        pm.expect(user).to.have.property('name');",
+                  "        pm.expect(user).to.have.property('role');",
+                  "        pm.expect(user).to.have.property('media_collection_count');",
+                  "        pm.expect(user).to.not.have.property('email');",
+                  "        pm.expect(user).to.not.have.property('password');",
+                  "        pm.expect(user).to.not.have.property('remember_token');",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test('menyimpan userId dan secondUserId', function () {",
+                  "    pm.collectionVariables.set('userId', body.data[0].id);",
+                  "    pm.environment.set('userId', body.data[0].id);",
+                  "    pm.collectionVariables.set('secondUserId', body.data[1].id);",
+                  "    pm.environment.set('secondUserId', body.data[1].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Endpoint publik tanpa token; email tidak boleh tampil."
+          }
+        },
+        {
+          "name": "GET Detail User Publik (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expectedId = pm.environment.get('userId') || pm.collectionVariables.get('userId');",
+                  "",
+                  "pm.test('ID user sesuai userId', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(expectedId));",
+                  "});",
+                  "",
+                  "pm.test('tidak menampilkan email atau field sensitif', function () {",
+                  "    pm.expect(body.data).to.have.property('media_collection');",
+                  "    pm.expect(body.data.media_collection).to.be.an('array');",
+                  "    pm.expect(body.data).to.not.have.property('email');",
+                  "    pm.expect(body.data).to.not.have.property('password');",
+                  "    pm.expect(body.data).to.not.have.property('remember_token');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Endpoint publik tanpa token; email tidak boleh tampil."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Alur register, login user/creator, cek identitas lewat /api/auth/me dan /api/me, serta penolakan tanpa token.",
+      "item": [
+        {
+          "name": "POST Register (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Math.floor(Math.random() * 10000);",
+                  "const email = 'postman-' + Date.now() + '-' + suffix + '@example.com';",
+                  "pm.environment.set('registeredEmail', email);",
+                  "pm.collectionVariables.set('registeredEmail', email);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expectedEmail = pm.environment.get('registeredEmail');",
+                  "",
+                  "pm.test('registrasi membuat user role user dan mengembalikan JWT', function () {",
+                  "    pm.expect(body.message).to.eql('Registrasi berhasil.');",
+                  "    pm.expect(body.data).to.have.property('access_token');",
+                  "    pm.expect(body.data.access_token.length).to.be.above(0);",
+                  "    pm.expect(body.data.token_type).to.eql('Bearer');",
+                  "    pm.expect(body.data.user.email).to.eql(expectedEmail);",
+                  "    pm.expect(body.data.user.role).to.eql('user');",
+                  "    pm.expect(body.data.user).to.not.have.property('password');",
+                  "});",
+                  "",
+                  "pm.test('menyimpan registeredToken dan registeredUserId', function () {",
+                  "    pm.environment.set('registeredToken', body.data.access_token);",
+                  "    pm.collectionVariables.set('registeredToken', body.data.access_token);",
+                  "    pm.environment.set('registeredUserId', body.data.user.id);",
+                  "    pm.collectionVariables.set('registeredUserId', body.data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 201 Created. Membuat user baru dengan email acak ({{registeredEmail}}) dan role user; JWT disimpan ke registeredToken.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pengguna Postman\",\n  \"email\": \"{{registeredEmail}}\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST Login User Demo (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('login user demo mengembalikan JWT role user', function () {",
+                  "    pm.expect(body.message).to.eql('Login berhasil.');",
+                  "    pm.expect(body.data.access_token.length).to.be.above(0);",
+                  "    pm.expect(body.data.token_type).to.eql('Bearer');",
+                  "    pm.expect(body.data.user.role).to.eql('user');",
+                  "    pm.expect(body.data.user).to.not.have.property('password');",
+                  "});",
+                  "",
+                  "pm.test('menyimpan userToken dan demoUserId', function () {",
+                  "    pm.environment.set('userToken', body.data.access_token);",
+                  "    pm.collectionVariables.set('userToken', body.data.access_token);",
+                  "    pm.environment.set('demoUserId', body.data.user.id);",
+                  "    pm.collectionVariables.set('demoUserId', body.data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Login akun demo dari UserSeeder (demo@flipplay.test) untuk menguji role user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST Login Creator (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('login creator mengembalikan JWT role creator', function () {",
+                  "    pm.expect(body.message).to.eql('Login berhasil.');",
+                  "    pm.expect(body.data.access_token.length).to.be.above(0);",
+                  "    pm.expect(body.data.token_type).to.eql('Bearer');",
+                  "    pm.expect(body.data.user.role).to.eql('creator');",
+                  "    pm.expect(body.data.user).to.not.have.property('password');",
+                  "});",
+                  "",
+                  "pm.test('menyimpan creatorToken, access_token, dan creatorUserId', function () {",
+                  "    pm.environment.set('creatorToken', body.data.access_token);",
+                  "    pm.collectionVariables.set('creatorToken', body.data.access_token);",
+                  "    pm.environment.set('access_token', body.data.access_token);",
+                  "    pm.collectionVariables.set('access_token', body.data.access_token);",
+                  "    pm.environment.set('creatorUserId', body.data.user.id);",
+                  "    pm.collectionVariables.set('creatorUserId', body.data.user.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Login akun creator dari UserSeeder (creator@flipplay.test) untuk menguji role creator dan Creator Studio.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{creatorEmail}}\",\n  \"password\": \"{{creatorPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /api/auth/me (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('data user terautentikasi lengkap termasuk email', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(pm.environment.get('creatorUserId')));",
+                  "    pm.expect(body.data.email).to.eql(pm.environment.get('creatorEmail'));",
+                  "    pm.expect(body.data.role).to.eql('creator');",
+                  "    pm.expect(body.data).to.have.property('media_collection_count');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 200 OK. Endpoint terautentikasi dengan Bearer token; email boleh tampil di endpoint auth ini."
+          }
+        },
+        {
+          "name": "GET /api/me (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('/api/me konsisten dengan /api/auth/me', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(pm.environment.get('creatorUserId')));",
+                  "    pm.expect(body.data.email).to.eql(pm.environment.get('creatorEmail'));",
+                  "    pm.expect(body.data.role).to.eql('creator');",
+                  "    pm.expect(body.data).to.have.property('media_collection_count');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 200 OK. Alias /api/me memakai autentikasi dan format respons yang sama dengan /api/auth/me."
+          }
+        },
+        {
+          "name": "GET /api/me Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('pesan autentikasi konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Silakan login terlebih dahulu.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 401 Unauthorized. Alias /api/me tetap dilindungi auth:api."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Role & Otorisasi",
+      "description": "Skenario 401 tanpa token, 403 role user pada Creator Studio, dan 403/401 pada koleksi user.",
+      "item": [
+        {
+          "name": "GET Creator Media Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('pesan autentikasi konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Silakan login terlebih dahulu.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 401 Unauthorized. Creator Studio wajib login."
+          }
+        },
+        {
+          "name": "GET Creator Media sebagai User Biasa (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('pesan role tidak berwenang konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Anda tidak memiliki izin untuk mengakses resource ini.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 403 Forbidden. Role user tidak boleh mengakses endpoint role:creator."
+          }
+        },
+        {
+          "name": "POST Creator Media sebagai User Biasa (403)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('userCreateTitle', 'Tidak Sah ' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('pesan role tidak berwenang konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Anda tidak memiliki izin untuk mengakses resource ini.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 403 Forbidden. Role user ditolak middleware role:creator sebelum membuat media.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{userCreateTitle}}\",\n  \"type\": \"anime\",\n  \"genres\": [\n    \"Action\"\n  ],\n  \"status\": \"Finished Airing\",\n  \"release_year\": 2026\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST Koleksi User Lain (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('pesan otorisasi koleksi konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Anda tidak memiliki izin untuk melakukan aksi ini.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{creatorUserId}}/collection/{{mediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{creatorUserId}}",
+                "collection",
+                "{{mediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 403 Forbidden. User demo tidak boleh menambah media ke koleksi milik creator."
+          }
+        },
+        {
+          "name": "POST Koleksi Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('pesan autentikasi koleksi konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Silakan login terlebih dahulu.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{demoUserId}}/collection/{{mediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{demoUserId}}",
+                "collection",
+                "{{mediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 401 Unauthorized. Endpoint koleksi wajib Bearer token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Creator Studio CRUD",
+      "description": "CRUD media milik creator: daftar, tambah, detail, ubah, cek publik, lalu hapus (cleanup).",
+      "item": [
+        {
+          "name": "GET Creator Media (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('data creator media berupa array', function () {",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "    body.data.forEach(function (item) {",
+                  "        pm.expect(item).to.have.property('id');",
+                  "        pm.expect(item).to.have.property('title');",
+                  "        pm.expect(item).to.have.property('type');",
+                  "        pm.expect(item).to.have.property('users_count');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 200 OK. Creator melihat daftar media miliknya sendiri."
+          }
+        },
+        {
+          "name": "POST Creator Media Baru (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const title = 'Karya Studio Postman ' + Date.now() + '-' + Math.floor(Math.random() * 1000);",
+                  "pm.environment.set('studioMediaTitle', title);",
+                  "pm.collectionVariables.set('studioMediaTitle', title);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('media creator baru dibuat dengan data benar', function () {",
+                  "    pm.expect(body.data.title).to.eql(pm.environment.get('studioMediaTitle'));",
+                  "    pm.expect(body.data.type).to.eql('anime');",
+                  "    pm.expect(body.data.genres).to.eql(['Fantasy', 'Adventure']);",
+                  "    pm.expect(body.data.file_path).to.eql(null);",
+                  "    pm.expect(body.data.file_url).to.eql(null);",
+                  "});",
+                  "",
+                  "pm.test('menyimpan createdMediaId', function () {",
+                  "    pm.environment.set('createdMediaId', body.data.id);",
+                  "    pm.collectionVariables.set('createdMediaId', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 201 Created. Creator membuat media baru tanpa cover.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{studioMediaTitle}}\",\n  \"type\": \"anime\",\n  \"genres\": [\n    \"Fantasy\",\n    \"Adventure\"\n  ],\n  \"status\": \"Currently Airing\",\n  \"release_year\": 2026,\n  \"episodes\": 12,\n  \"studio\": \"Studio Postman\",\n  \"score\": 8.5,\n  \"synopsis\": \"Media sementara untuk pengujian Creator Studio Postman.\",\n  \"poster_url\": \"https://example.com/studio-postman.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET Detail Creator Media (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "const expectedId = pm.environment.get('createdMediaId');",
+                  "",
+                  "pm.test('detail media creator sesuai', function () {",
+                  "    pm.expect(String(body.data.id)).to.eql(String(expectedId));",
+                  "    pm.expect(body.data.title).to.eql(pm.environment.get('studioMediaTitle'));",
+                  "    pm.expect(body.data.users).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('relasi users di Creator Studio tidak mengekspos email', function () {",
+                  "    body.data.users.forEach(function (user) {",
+                  "        pm.expect(user).to.not.have.property('email');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media/{{createdMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media",
+                "{{createdMediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 200 OK. Creator hanya boleh melihat detail medianya sendiri."
+          }
+        },
+        {
+          "name": "PATCH Creator Media (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('field yang diubah tersimpan dan title tetap', function () {",
+                  "    pm.expect(body.data.status).to.eql('Finished Airing');",
+                  "    pm.expect(body.data.score).to.be.closeTo(8.8, 0.01);",
+                  "    pm.expect(body.data.title).to.eql(pm.environment.get('studioMediaTitle'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media/{{createdMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media",
+                "{{createdMediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 200 OK. Creator mengubah media miliknya sendiri (PATCH parsial).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Finished Airing\",\n  \"score\": 8.8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET Media Publik Setelah Update (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('perubahan creator terlihat di endpoint publik', function () {",
+                  "    pm.expect(body.data.title).to.eql(pm.environment.get('studioMediaTitle'));",
+                  "    pm.expect(body.data.status).to.eql('Finished Airing');",
+                  "});",
+                  "",
+                  "pm.test('relasi users publik tidak mengekspos email', function () {",
+                  "    pm.expect(body.data.users).to.be.an('array');",
+                  "    body.data.users.forEach(function (user) {",
+                  "        pm.expect(user).to.not.have.property('email');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media/{{createdMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "{{createdMediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Endpoint publik menampilkan perubahan media tanpa token."
+          }
+        },
+        {
+          "name": "DELETE Creator Media (Cleanup 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('body respons kosong', function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media/{{createdMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media",
+                "{{createdMediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 204 No Content. Media uji Creator Studio dihapus kembali (cleanup)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Upload Cover",
+      "description": "Upload cover media dengan multipart/form-data, cek URL publik, validasi file non-gambar 422, lalu cleanup.",
+      "item": [
+        {
+          "name": "POST Creator Media dengan Cover (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const title = 'Karya Upload Postman ' + Date.now() + '-' + Math.floor(Math.random() * 1000);",
+                  "pm.environment.set('uploadMediaTitle', title);",
+                  "pm.collectionVariables.set('uploadMediaTitle', title);",
+                  "pm.environment.set('uploadedMediaId', '');",
+                  "pm.environment.set('uploadedFilePath', '');",
+                  "pm.environment.set('uploadedFileUrl', '');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('media dengan cover tersimpan dan file_url tersedia', function () {",
+                  "    pm.expect(body.data.title).to.eql(pm.environment.get('uploadMediaTitle'));",
+                  "    pm.expect(body.data.file_path).to.be.a('string');",
+                  "    pm.expect(body.data.file_path).to.match(/^covers\\//);",
+                  "    pm.expect(body.data.file_url).to.be.a('string');",
+                  "    pm.expect(body.data.file_url).to.include('/storage/covers/');",
+                  "});",
+                  "",
+                  "pm.test('menyimpan uploadedMediaId, uploadedFilePath, uploadedFileUrl', function () {",
+                  "    pm.environment.set('uploadedMediaId', body.data.id);",
+                  "    pm.environment.set('uploadedFilePath', body.data.file_path);",
+                  "    pm.environment.set('uploadedFileUrl', body.data.file_url);",
+                  "    pm.collectionVariables.set('uploadedMediaId', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 201 Created. Upload cover memakai multipart/form-data (file postman/fixtures/cover.png) dengan Bearer token creator.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "{{uploadMediaTitle}}",
+                  "type": "text"
+                },
+                {
+                  "key": "type",
+                  "value": "anime",
+                  "type": "text"
+                },
+                {
+                  "key": "genres[]",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "genres[]",
+                  "value": "Adventure",
+                  "type": "text"
+                },
+                {
+                  "key": "status",
+                  "value": "Currently Airing",
+                  "type": "text"
+                },
+                {
+                  "key": "release_year",
+                  "value": "2026",
+                  "type": "text"
+                },
+                {
+                  "key": "episodes",
+                  "value": "12",
+                  "type": "text"
+                },
+                {
+                  "key": "studio",
+                  "value": "Studio Upload Postman",
+                  "type": "text"
+                },
+                {
+                  "key": "score",
+                  "value": "8.5",
+                  "type": "text"
+                },
+                {
+                  "key": "synopsis",
+                  "value": "Media dengan cover untuk pengujian upload Postman.",
+                  "type": "text"
+                },
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/fixtures/cover.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Detail Media dengan Cover (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('detail publik memuat file_path dan file_url yang sama', function () {",
+                  "    pm.expect(body.data.file_path).to.eql(pm.environment.get('uploadedFilePath'));",
+                  "    pm.expect(body.data.file_url).to.eql(pm.environment.get('uploadedFileUrl'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/media/{{uploadedMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "{{uploadedMediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. Detail publik menampilkan file_path dan file_url cover."
+          }
+        },
+        {
+          "name": "GET URL Cover Publik (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('respons berupa file gambar', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('image/');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{uploadedFileUrl}}",
+              "host": [
+                "{{uploadedFileUrl}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 200 OK. URL publik cover dapat diakses. Pastikan php artisan storage:link sudah dijalankan."
+          }
+        },
+        {
+          "name": "POST Upload Cover Bukan Gambar (422)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('invalidUploadTitle', 'Upload Tidak Valid ' + Date.now() + '-' + Math.floor(Math.random() * 1000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 Unprocessable Content', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('error validasi cover tersedia', function () {",
+                  "    pm.expect(body).to.have.property('errors');",
+                  "    pm.expect(body.errors).to.have.property('cover');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 422 Unprocessable Content. File non-gambar (postman/fixtures/not-image.txt) ditolak validasi cover.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "{{invalidUploadTitle}}",
+                  "type": "text"
+                },
+                {
+                  "key": "type",
+                  "value": "anime",
+                  "type": "text"
+                },
+                {
+                  "key": "genres[]",
+                  "value": "Fantasy",
+                  "type": "text"
+                },
+                {
+                  "key": "status",
+                  "value": "Finished Airing",
+                  "type": "text"
+                },
+                {
+                  "key": "release_year",
+                  "value": "2026",
+                  "type": "text"
+                },
+                {
+                  "key": "cover",
+                  "type": "file",
+                  "src": "postman/fixtures/not-image.txt"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE Media Upload (Cleanup 204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('body respons kosong', function () {",
+                  "    pm.expect(pm.response.text()).to.eql('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/creator/media/{{uploadedMediaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "creator",
+                "media",
+                "{{uploadedMediaId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 204 No Content. Media upload dihapus kembali (cleanup) beserta file cover."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Logout",
+      "description": "Logout dan verifikasi blacklist token; mencakup skenario tanpa token 401.",
+      "item": [
+        {
+          "name": "POST Logout (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('pesan logout konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Logout berhasil.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{registeredToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 200 OK. Logout memakai registeredToken (user hasil register) agar token creator/user tetap aktif untuk request lain."
+          }
+        },
+        {
+          "name": "GET /api/auth/me Setelah Logout (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('token yang sudah logout tidak berlaku lagi', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Silakan login terlebih dahulu.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{registeredToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Expected: 401 Unauthorized. JWT yang sudah di-logout masuk blacklist dan tidak bisa dipakai lagi."
+          }
+        },
+        {
+          "name": "POST Logout Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('pesan autentikasi konsisten', function () {",
+                  "    pm.expect(pm.response.json().message).to.eql('Silakan login terlebih dahulu.');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Expected: 401 Unauthorized. Logout wajib Bearer token."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "mediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "secondUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "collectionMediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "createdMediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "creatorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "registeredToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "creatorUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "demoUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "registeredUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "registeredEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studioMediaTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "uploadMediaTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invalidUploadTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "uploadedMediaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "uploadedFilePath",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "uploadedFileUrl",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

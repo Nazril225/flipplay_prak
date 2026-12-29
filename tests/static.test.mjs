@@ -17,7 +17,20 @@ import { JSDOM } from 'jsdom';
 import { SRC_DIR, readSrc } from './helpers/app-harness.mjs';
 
 const html = readSrc('index.html');
-const script = readSrc('script.js');
+const MODULE_FILES = [
+  'config.js',
+  'api-client.js',
+  'session.js',
+  'account-ui.js',
+  'collection.js',
+  'creator.js',
+  'script.js',
+];
+const modules = Object.fromEntries(
+  MODULE_FILES.map((name) => [name, readSrc(name)])
+);
+const script = modules['script.js'];
+const allModuleSource = MODULE_FILES.map((name) => modules[name]).join('\n');
 const css = readFileSync(path.join(SRC_DIR, 'output.css'), 'utf8');
 const dom = new JSDOM(html);
 const doc = dom.window.document;
@@ -86,19 +99,37 @@ function stripComments(source) {
 }
 
 const scriptTanpaKomentar = stripComments(script);
+const allModulesTanpaKomentar = stripComments(allModuleSource);
 
-test('struktur: setiap ID yang dirujuk script.js tersedia di index.html', () => {
+test('struktur: setiap ID yang dirujuk modul JS tersedia di index.html', () => {
   const referenced = new Set();
 
-  // 1. Panggilan langsung document.getElementById('...')
-  const polaGetId = /getElementById\(['"]([^'"]+)['"]\)/g;
-  let match = polaGetId.exec(script);
+  // 1. Panggilan langsung document.getElementById('...') / byId('...')
+  const polaGetId = /(?:getElementById|byId)\(['"]([^'"]+)['"]\)/g;
+  let match = polaGetId.exec(allModuleSource);
   while (match) {
     referenced.add(match[1]);
-    match = polaGetId.exec(script);
+    match = polaGetId.exec(allModuleSource);
   }
 
-  // 2. Peta id wajib (required / templateIds)
+  // 2. Daftar id di collectElements() tiap modul: const ids = [...]
+  const polaIds = /const\s+ids\s*=\s*\[([\s\S]*?)\];/g;
+  match = polaIds.exec(allModuleSource);
+  while (match) {
+    const nilai = match[1].match(/['"]([^'"]+)['"]/g) || [];
+    nilai.forEach((item) => referenced.add(item.slice(1, -1)));
+    match = polaIds.exec(allModuleSource);
+  }
+
+  // 3. Definisi field: inputId / errorId
+  const polaField = /(?:inputId|errorId):\s*['"]([^'"]+)['"]/g;
+  match = polaField.exec(allModuleSource);
+  while (match) {
+    referenced.add(match[1]);
+    match = polaField.exec(allModuleSource);
+  }
+
+  // 4. Peta id wajib script.js (required / templateIds)
   const polaPeta = /const\s+(?:required|templateIds)\s*=\s*\{([\s\S]*?)\n\s*\};/g;
   match = polaPeta.exec(script);
   while (match) {
@@ -107,7 +138,7 @@ test('struktur: setiap ID yang dirujuk script.js tersedia di index.html', () => 
     match = polaPeta.exec(script);
   }
 
-  // 3. Daftar tombol aura: { key: '...', id: '...' }
+  // 5. Daftar tombol aura: { key: '...', id: '...' }
   const polaAura = /id:\s*'([a-z-]+)'/g;
   match = polaAura.exec(script);
   while (match) {
@@ -115,7 +146,7 @@ test('struktur: setiap ID yang dirujuk script.js tersedia di index.html', () => 
     match = polaAura.exec(script);
   }
 
-  // 4. Aturan form kontak: id field dan id elemen pesan error
+  // 6. Aturan form kontak: id field dan id elemen pesan error
   const polaForm = /id:\s*'([a-z-]+)',\s*errorId:\s*'([a-z-]+)'/g;
   match = polaForm.exec(script);
   while (match) {
@@ -124,7 +155,7 @@ test('struktur: setiap ID yang dirujuk script.js tersedia di index.html', () => 
     match = polaForm.exec(script);
   }
 
-  assert.ok(referenced.size >= 15, `hanya ${referenced.size} ID dirujuk, cek regex`);
+  assert.ok(referenced.size >= 60, `hanya ${referenced.size} ID dirujuk, cek regex`);
   const hilang = [...referenced].filter((id) => !allIds.has(id));
   assert.deepEqual(hilang, [], `ID hilang di index.html: ${hilang.join(', ')}`);
 });
@@ -138,16 +169,16 @@ test('struktur: tidak ada ID ganda di index.html', () => {
   assert.deepEqual(ganda, [], `ID ganda: ${ganda.join(', ')}`);
 });
 
-test('struktur: setiap atribut data-* yang dipakai script.js ada di markup', () => {
+test('struktur: setiap atribut data-* yang dipakai modul JS ada di markup', () => {
   const pattern = /\[data-([a-z-]+)\]/g;
   const used = new Set();
-  let match = pattern.exec(script);
+  let match = pattern.exec(allModuleSource);
   while (match) {
     used.add(`data-${match[1]}`);
-    match = pattern.exec(script);
+    match = pattern.exec(allModuleSource);
   }
 
-  // data-aura-badges dibuat Dinamis oleh script.js (wrapper badge).
+  // data-aura-badges dibuat dinamis oleh script.js (wrapper badge).
   used.delete('data-aura-badges');
 
   const hilang = [...used].filter((attr) => !allDataAttrs.has(attr));
@@ -269,7 +300,7 @@ test('aset: seluruh berkas di src/image adalah SVG yang valid', () => {
   });
 });
 
-test('keamanan: tidak ada DOM API berbahaya di script.js', () => {
+test('keamanan: tidak ada DOM API berbahaya di seluruh modul JS', () => {
   const dilarang = [
     'innerHTML',
     'outerHTML',
@@ -280,7 +311,7 @@ test('keamanan: tidak ada DOM API berbahaya di script.js', () => {
   ];
   const ditemukan = [];
   dilarang.forEach((api) => {
-    if (scriptTanpaKomentar.includes(api)) ditemukan.push(api);
+    if (allModulesTanpaKomentar.includes(api)) ditemukan.push(api);
   });
   assert.deepEqual(ditemukan, [], `DOM API berbahaya dipakai: ${ditemukan.join(', ')}`);
 });
@@ -298,27 +329,41 @@ test('keamanan: tidak ada event handler inline atau URL javascript: di index.htm
   assert.equal(javascriptUrls.length, 0, 'URL javascript: ditemukan');
 });
 
-test('keamanan: script.js tidak menyimpan data di peramban', () => {
-  const tanpaKomentar = scriptTanpaKomentar;
-
-  assert.ok(!tanpaKomentar.includes('localStorage'), 'localStorage tidak boleh dipakai');
-  assert.ok(!tanpaKomentar.includes('sessionStorage'), 'sessionStorage tidak boleh dipakai');
+test('keamanan: modul JS tidak menyimpan data di peramban', () => {
+  assert.ok(
+    !allModulesTanpaKomentar.includes('localStorage'),
+    'localStorage tidak boleh dipakai'
+  );
+  assert.ok(
+    !allModulesTanpaKomentar.includes('sessionStorage'),
+    'sessionStorage tidak boleh dipakai'
+  );
 });
 
-test('kode: seluruh kelas literal di script.js sudah terkompilasi ke output.css', () => {
+test('kode: seluruh kelas literal di modul JS sudah terkompilasi ke output.css', () => {
   const classLiterals = [];
-  const polaClassName = /\.className\s*=\s*'([^']+)'/g;
-  let match = polaClassName.exec(script);
+
+  // Semua string literal pada sisi kanan .className = ...; termasuk ternary.
+  const polaClassName = /\.className\s*=\s*([\s\S]*?);/g;
+  let match = polaClassName.exec(allModuleSource);
   while (match) {
-    classLiterals.push(match[1]);
-    match = polaClassName.exec(script);
+    const literals = match[1].match(/'([^']*)'/g) || [];
+    literals.forEach((literal) => {
+      const value = literal.slice(1, -1);
+      // RHS ternary bisa memuat string kondisi seperti 'success'/'error';
+      // hanya ambil literal yang berbentuk daftar kelas.
+      if (/\s/.test(value) || value.includes('-') || value.includes(':')) {
+        classLiterals.push(value);
+      }
+    });
+    match = polaClassName.exec(allModuleSource);
   }
 
   const polaClassList = /classList\.(?:add|remove|toggle)\('([^']+)'\)/g;
-  match = polaClassList.exec(script);
+  match = polaClassList.exec(allModuleSource);
   while (match) {
     if (/^[a-z0-9:\/\[\]\.%#-]+$/i.test(match[1])) classLiterals.push(match[1]);
-    match = polaClassList.exec(script);
+    match = polaClassList.exec(allModuleSource);
   }
 
   const polaKonstanta = /const\s+[A-Z_]+\s*=\s*\n?\s*'([^']+)'/g;
@@ -383,4 +428,20 @@ test('kode: fetch hanya menuju endpoint Jikan yang ditentukan', () => {
     [],
     `URL asing ditemukan: ${asing.join(', ')}`
   );
+});
+
+test('struktur: urutan script index.html memuat modul sesuai kontrak', () => {
+  const sources = [...doc.querySelectorAll('script[src]')].map((el) =>
+    el.getAttribute('src')
+  );
+
+  assert.deepEqual(sources, [
+    'config.js',
+    'api-client.js',
+    'session.js',
+    'account-ui.js',
+    'collection.js',
+    'creator.js',
+    'script.js',
+  ]);
 });

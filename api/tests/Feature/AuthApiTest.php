@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AuthApiTest extends TestCase
 {
@@ -199,6 +200,49 @@ class AuthApiTest extends TestCase
         $this->withToken('token-tidak-valid')
             ->getJson('/api/auth/me')
             ->assertUnauthorized();
+    }
+
+    public function test_me_alias_returns_authenticated_user(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'me-alias@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response = $this->withToken(JWTAuth::fromUser($user))
+            ->getJson('/api/me');
+
+        $response->assertOk()
+            ->assertJsonPath('data.id', $user->id)
+            ->assertJsonPath('data.email', 'me-alias@example.com')
+            ->assertJsonPath('data.role', User::ROLE_USER)
+            ->assertJsonStructure([
+                'data' => ['id', 'name', 'email', 'role', 'media_collection_count'],
+            ]);
+    }
+
+    public function test_me_alias_requires_authentication(): void
+    {
+        $this->getJson('/api/me')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Silakan login terlebih dahulu.');
+    }
+
+    public function test_me_rejects_expired_token(): void
+    {
+        $user = User::factory()->create();
+        $token = JWTAuth::fromUser($user);
+
+        $this->travel(61)->minutes();
+
+        try {
+            $this->withToken($token)
+                ->getJson('/api/auth/me')
+                ->assertUnauthorized()
+                ->assertJsonPath('message', 'Silakan login terlebih dahulu.');
+        } finally {
+            $this->travelBack();
+        }
     }
 
     public function test_logout_invalidates_token(): void

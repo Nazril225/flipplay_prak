@@ -17,6 +17,10 @@ Route::prefix('auth')->name('auth.')->group(function () {
     });
 });
 
+Route::get('/me', [AuthController::class, 'me'])
+    ->middleware('auth:api')
+    ->name('me');
+
 Route::get('/media', [MediaController::class, 'index'])->name('media.index');
 Route::get('/media/{media}', [MediaController::class, 'show'])->name('media.show');
 
@@ -40,7 +44,9 @@ Route::middleware(['auth:api', 'role:creator'])->group(function () {
 Route::get('/users', [UserController::class, 'index'])->name('users.index');
 Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
 
-Route::post('/users/{user}/collection/{media}', [UserCollectionController::class, 'store'])
-    ->name('users.collection.store');
-Route::delete('/users/{user}/collection/{media}', [UserCollectionController::class, 'destroy'])
-    ->name('users.collection.destroy');
+Route::middleware('auth:api')->group(function () {
+    Route::post('/users/{user}/collection/{media}', [UserCollectionController::class, 'store'])
+        ->name('users.collection.store');
+    Route::delete('/users/{user}/collection/{media}', [UserCollectionController::class, 'destroy'])
+        ->name('users.collection.destroy');
+});

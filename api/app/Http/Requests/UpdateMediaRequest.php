@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateMediaRequest extends FormRequest
 {
@@ -22,7 +23,13 @@ class UpdateMediaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'title' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('media', 'title')->ignore($this->route('media')),
+            ],
             'type' => ['sometimes', 'required', 'string', 'in:anime,manga,drama,light_novel'],
             'genres' => ['sometimes', 'required', 'array', 'min:1'],
             'genres.*' => ['string', 'max:50', 'distinct'],
@@ -33,6 +40,7 @@ class UpdateMediaRequest extends FormRequest
             'score' => ['sometimes', 'nullable', 'numeric', 'between:0,10'],
             'synopsis' => ['sometimes', 'nullable', 'string'],
             'poster_url' => ['sometimes', 'nullable', 'string', 'max:2048'],
+            'cover' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ];
     }
 }
